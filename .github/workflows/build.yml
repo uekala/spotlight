@@ -180,7 +180,10 @@ jobs:
             org.opencontainers.image.title=Spotlight im Browser
 
       - name: Zusammenfassung
-        run: echo "Abbild: \`${{ steps.version.outputs.abbild }}:${{ steps.version.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          ABBILD: ${{ steps.version.outputs.abbild }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: echo "Abbild: \`$ABBILD:$VERSION\`" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     needs: apk
