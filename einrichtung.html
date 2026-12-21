@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>Spotlight</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg aria-hidden='true' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='lg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4fa3'/%3E%3Cstop offset='.5' stop-color='%23ffb347'/%3E%3Cstop offset='1' stop-color='%2336d1ff'/%3E%3C/linearGradient%3E%3ClinearGradient id='lh' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231b1640'/%3E%3Cstop offset='1' stop-color='%2307060f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23lh)'/%3E%3Crect x='9' y='15' width='46' height='34' rx='6' fill='%230d0b1e' stroke='url(%23lg)' stroke-width='4'/%3E%3Crect x='29' y='30' width='22' height='15' rx='3' fill='url(%23lg)'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark}
+body{margin:0 auto;max-width:40rem;padding:1rem;background:#111827;color:#f3f4f6;font:1rem/1.5 system-ui,sans-serif}
+h1{font-size:1.6rem;margin:.5rem 0;display:flex;align-items:center;gap:.6rem}h1 svg{width:2.2rem;height:2.2rem;flex:none}h1 small{font-size:.9rem;color:#9ca3af;font-weight:400}
+h2{font-size:1.2rem;margin:1.8rem 0 .6rem;border-top:1px solid #374151;padding-top:1.2rem}
+h3{font-size:1rem;margin:1rem 0 .4rem;color:#d1d5db}
+.reihe{display:flex;flex-wrap:wrap;gap:.5rem}
+.felder{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.75rem}
+label{display:block;margin:1rem 0 .3rem;color:#d1d5db}.felder label{margin-top:.6rem}
+.haken{display:flex;gap:.6rem;align-items:center;min-height:2.75rem}
+input,select,textarea,button{font:inherit;color:inherit;border-radius:.5rem;border:1px solid #4b5563;background:#1f2937;padding:.6rem .8rem;box-sizing:border-box}
+input:not([type=checkbox]),select,textarea{width:100%}
+input[type=checkbox]{width:1.4rem;height:1.4rem}
+textarea{font-family:ui-monospace,monospace;font-size:.9rem;white-space:pre;overflow-x:auto}
+button{min-height:2.75rem;cursor:pointer;background:#374151}
+button.haupt{background:#2563eb;border-color:#2563eb;font-weight:600}
+button.an{border-color:#4ade80;color:#4ade80}
+form.gross>button.haupt{margin-top:1.2rem;width:100%}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.ok,.fehler{padding:.7rem .9rem;border-radius:.5rem}
+.ok{background:#064e3b}.fehler{background:#7f1d1d}
+.sieht{display:grid;max-width:32rem;aspect-ratio:16/9;border:1px solid #6b7280;margin:.4rem 0}.sieht i{display:block}
+.farbe{display:inline-block;width:1.2rem;height:1.2rem;border-radius:50%;vertical-align:middle;border:1px solid #6b7280}
+.klein{color:#9ca3af;font-size:.9rem;margin-top:1.5rem}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.3rem .6rem .3rem 0;font-weight:400}
+th{color:#d1d5db;width:55%}td{overflow-wrap:anywhere}
+</style></head><body>
+<h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#36d1ff"/></linearGradient><linearGradient id="lh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1640"/><stop offset="1" stop-color="#07060f"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lh)"/><rect x="9" y="15" width="46" height="34" rx="6" fill="#0d0b1e" stroke="url(#lg)" stroke-width="4"/><rect x="29" y="30" width="22" height="15" rx="3" fill="url(#lg)"/></svg> Spotlight <small>1.29.0-test</small></h1>
+
+
+<p>Das Fenster ist gerade <b>aus</b>, der Stick läuft normal, Quelle: <b>Home Assistant</b>.</p>
+<p class="klein"><a href="spotlight://verbinden?adresse=127.0.0.1%3A8765">Handy-App mit diesem Stick verbinden</a> – öffnet die Spotlight-Handy-App, Adresse sind dann schon eingetragen. Noch keine Handy-App? <a href="https://github.com/uekala/spotlight/releases/latest">spotlight-handy-….apk bei GitHub</a>.</p>
+
+<h2>Bedienen</h2>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="mode"><input type="hidden" name="wert" value="bild im bild"><button class="">Bild im Bild</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="mode"><input type="hidden" name="wert" value="dezent"><button class="">Dezent</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="mode"><input type="hidden" name="wert" value="vollbild"><button class="">Vollbild</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="mode"><input type="hidden" name="wert" value="aus"><button class="an">Aus – Stick normal</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="reload"><input type="hidden" name="wert" value=""><button class="">Neu laden</button></form></div>
+<p class="klein">Im Vollbild bedienst du die Seite mit der Fernbedienung (Pfeiltasten, OK). „Zurück“ geht eine Seite zurück und auf der ersten Seite wieder ins Bild im Bild.</p>
+<h3>Quelle</h3>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="source"><input type="hidden" name="wert" value="1"><button class="">Home Assistant</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="source"><input type="hidden" name="wert" value="2"><button class="">Jellyfin</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="source"><input type="hidden" name="wert" value="3"><button class="">Klingel</button></form></div>
+<form class="gross" method="post" action="/einrichtung">
+<input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="url">
+<label for="oeffnen">Im Fenster öffnen – Adresse oder YouTube-Link (spielt gleich ab)</label>
+<input id="oeffnen" name="wert" placeholder="https://youtu.be/…" autocapitalize="off" spellcheck="false">
+<button>Öffnen</button>
+</form>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="video"><input type="hidden" name="wert" value="previous"><button class="">⏮ Vorheriges</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="video"><input type="hidden" name="wert" value="pause"><button class="">⏸ Pause</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="video"><input type="hidden" name="wert" value="play"><button class="">▶ Weiter</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="video"><input type="hidden" name="wert" value="next"><button class="">⏭ Nächstes</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="repeat"><input type="hidden" name="wert" value="on"><button class="">Wiederholen: aus</button></form></div>
+<h3>Seitengröße <small>100 %</small></h3>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="zoom"><input type="hidden" name="wert" value="kleiner"><button class="">− kleiner</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="zoom"><input type="hidden" name="wert" value="50"><button class="">50 %</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="zoom"><input type="hidden" name="wert" value="67"><button class="">67 %</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="zoom"><input type="hidden" name="wert" value="75"><button class="">75 %</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="zoom"><input type="hidden" name="wert" value="100"><button class="an">100 %</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="zoom"><input type="hidden" name="wert" value="größer"><button class="">+ größer</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="zoom"><input type="hidden" name="wert" value="anpassen"><button class="">An Fenster anpassen</button></form></div>
+<p class="klein">Ist eine Seite wie Jellyfin zu groß und passt das Menü nicht aufs Bild: kleiner stellen. „An Fenster anpassen“ zeigt die Seite in jeder Fenstergröße wie im Vollbild, nur verkleinert (gut für Dashboards). Spotlight merkt sich das für jede Seite (nach Rechnername).</p>
+<form class="gross" method="post" action="/einrichtung">
+<input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="click">
+<label for="klick">Knopf im Fenster drücken, den die Fernbedienung nicht erreicht – seine Aufschrift</label>
+<input id="klick" name="wert" maxlength="80" placeholder="Weiter" spellcheck="false">
+<button>Drücken</button>
+</form>
+<form class="gross" method="post" action="/einrichtung">
+<input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="notify">
+<label for="hinweis">Hinweis oben im Bild zeigen (10 Sekunden, auch wenn das Fenster aus ist)</label>
+<input id="hinweis" name="wert" maxlength="200" placeholder="Essen ist fertig">
+<button>Zeigen</button>
+</form>
+<h3>Schlaf-Timer</h3>
+<p class="klein">Schaltet nach der Zeit Fenster aus.</p>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="sleep"><input type="hidden" name="wert" value="30"><button class="">30 Min</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="sleep"><input type="hidden" name="wert" value="60"><button class="">60 Min</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="sleep"><input type="hidden" name="wert" value="90"><button class="">90 Min</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="sleep"><input type="hidden" name="wert" value="aus"><button class="">Aus</button></form></div>
+<h3>Größe</h3>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="size"><input type="hidden" name="wert" value="kleiner"><button class="">− kleiner</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="size"><input type="hidden" name="wert" value="30x30"><button class="">klein</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="size"><input type="hidden" name="wert" value="40x40"><button class="">mittel</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="size"><input type="hidden" name="wert" value="50x50"><button class="">groß</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="size"><input type="hidden" name="wert" value="65x65"><button class="">sehr groß</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="size"><input type="hidden" name="wert" value="größer"><button class="">+ größer</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="mode"><input type="hidden" name="wert" value="vollbild"><button class="">Vollbild</button></form></div>
+<h3>Favoriten</h3>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="favorite"><input type="hidden" name="wert" value="Fußball"><button class="">Fußball</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="favorite"><input type="hidden" name="wert" value="Klingel groß"><button class="">Klingel groß</button></form></div>
+<form class="gross" method="post" action="/einrichtung">
+<input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="favorite_save">
+<label for="favorit">Jetzigen Stand merken als</label>
+<input id="favorit" name="wert" maxlength="30" placeholder="Fußball">
+<button>Merken</button>
+</form>
+<details><summary>Favoriten löschen</summary><div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="favorite_delete"><input type="hidden" name="wert" value="Fußball"><button class="">✕ Fußball</button></form><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="favorite_delete"><input type="hidden" name="wert" value="Klingel groß"><button class="">✕ Klingel groß</button></form></div></details>
+
+<h2>Einrichten</h2>
+<form class="gross" method="post" action="/einrichtung">
+<input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="speichern">
+<label for="quellen">Quellen – eine pro Zeile: Name = Adresse</label>
+<textarea id="quellen" name="quellen" rows="6" spellcheck="false" autocapitalize="off">Home Assistant = http://homeassistant.local:8123/dashboard-spotlight/0?kiosk
+Jellyfin = https://jellyfin.example.ts.net
+Klingel = camera.klingel</textarea>
+<div class="felder">
+<div><label for="ecke">Ecke</label><select id="ecke" name="ecke"><option selected>oben rechts</option><option>unten rechts</option><option>unten links</option><option>oben links</option></select></div>
+<div><label for="breite">Breite in %</label><input id="breite" name="breite" type="number" min="10" max="90" value="40"></div>
+<div><label for="hoehe">Höhe in %</label><input id="hoehe" name="hoehe" type="number" min="10" max="90" value="40"></div>
+<div><label for="deckkraft">Deckkraft in %</label><input id="deckkraft" name="deckkraft" type="number" min="20" max="100" value="100"></div>
+</div>
+<h3>Dezent – zum Nebenbei-Schauen beim Film</h3>
+<div class="felder">
+<div><label for="dezent_groesse">Größe in %</label><input id="dezent_groesse" name="dezent_groesse" type="number" min="10" max="50" value="20"></div>
+<div><label for="dezent_deckkraft">Deckkraft in %</label><input id="dezent_deckkraft" name="dezent_deckkraft" type="number" min="20" max="100" value="50"></div>
+<div><label for="dezent_abdunkeln">Abdunkeln in %</label><input id="dezent_abdunkeln" name="dezent_abdunkeln" type="number" min="0" max="90" value="40"></div>
+</div>
+<label class="haken"><input type="checkbox" name="dezent_auto"> Von selbst dezent, solange eine dieser Apps läuft</label>
+<input id="dezent_apps" name="dezent_apps" value="" aria-label="Apps für dezent (Paketnamen)" placeholder="org.jellyfin.androidtv" autocapitalize="off" spellcheck="false">
+<p class="klein">Paketnamen mit Komma getrennt, z. B. <code>org.jellyfin.androidtv</code> (Jellyfin). Gerade vorne: <b>unbekannt</b>. Damit Spotlight das sehen darf, einmal am PC <code>adb shell appops set de.uekala.bildfenster GET_USAGE_STATS allow</code> ausführen. Abdunkeln hilft bei hellen Seiten mehr als Deckkraft: Eine weiße Seite bleibt sonst auch halb durchsichtig ein heller Fleck. <code>/peek</code> zeigt das Fenster 10 Sekunden normal, eine neue Adresse oder Quelle ebenso.</p>
+<label class="haken"><input type="checkbox" name="autostart" checked> Nach dem Einschalten automatisch starten</label>
+<label for="start_modus">Beim Einschalten zeigen</label>
+<select id="start_modus" name="start_modus"><option value="aus" selected>nichts (Stick wie gewohnt)</option><option value="bild im bild">Bild im Bild</option><option value="dezent">Bild im Bild, dezent</option><option value="vollbild">Vollbild</option><option value="zuletzt">wie beim Ausschalten</option></select>
+<p class="klein">„Vollbild“ legt Spotlight gleich über den Startbildschirm des Sticks, mit der zuletzt gewählten Quelle. Mit Zurück auf der Fernbedienung wird es zum kleinen Fenster, unter „Aus“ erscheint der Stick wie gewohnt.</p>
+<input type="hidden" name="updates_felder" value="1">
+<label class="haken"><input type="checkbox" name="update_auto"> Updates von selbst installieren, wenn das Fenster nicht zu sehen ist</label>
+<label for="github_token_neu">GitHub-Token für Updates (nur nötig, solange das Repo privat ist; Lesen von Inhalten reicht)</label>
+<input id="github_token_neu" name="github_token_neu" type="password" autocomplete="off" placeholder="noch keins gespeichert">
+
+<label for="token_neu">Token (optional). Schützt Steuerung und diese Seite.</label>
+<input id="token_neu" name="token_neu" value="" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button class="haupt">Speichern</button>
+</form>
+
+<h2>Funktionen</h2>
+<p class="klein">Was du nicht brauchst, bleibt aus und taucht hier und in der Handy-App nicht auf.</p>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="feature"><input type="hidden" name="wert" value="home_assistant:on"><button class="">Home Assistant: aus</button></form></div><p class="klein">Kameras aus Home Assistant im Fenster (camera.…) und Ereignisse wie spotlight_sleep und spotlight_load_error.</p>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="feature"><input type="hidden" name="wert" value="ambilight:on"><button class="">Ambilight: aus</button></form></div><p class="klein">Färbt Lampen aus Home Assistant passend zum Bild.</p>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="feature"><input type="hidden" name="wert" value="site_tweaks:on"><button class="">Seiten-Anpassungen: aus</button></form></div><p class="klein">Für Seiten, die Fernseher abweisen: Waipu.tv bekommt einen PC-Browser und die Begrüßung wird weggeklickt.</p>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="feature"><input type="hidden" name="wert" value="vpn:on"><button class="">Tailscale anstoßen: aus</button></form></div><p class="klein">Startet die Tailscale-App, wenn eine Quelle über Tailscale läuft (100.x oder *.ts.net) und das VPN aus ist.</p>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="feature"><input type="hidden" name="wert" value="updates:off"><button class="an">Updates von GitHub: an</button></form></div><p class="klein">Sucht neue Versionen in den GitHub-Releases und installiert sie auf Wunsch.</p>
+
+<p class="klein">Anmelden bei Home Assistant oder Jellyfin geht nur am Fernseher: in der App „Bei aktueller Quelle anmelden“. Den Port änderst du ebenfalls dort.</p>
+<h2>Updates</h2>
+<p>Installiert ist 1.29.0-test.</p>
+<div class="reihe"><form method="post" action="/einrichtung"><input type="hidden" name="token" value=""><input type="hidden" name="aktion" value="update"><input type="hidden" name="wert" value="check"><button class="">Nach Update suchen</button></form></div>
+<p class="klein">Beim ersten Update fragt der Fernseher einmal nach, danach installiert Spotlight Updates selbst. Klappt das Installieren nicht, einmal am PC <code>adb shell appops set de.uekala.bildfenster REQUEST_INSTALL_PACKAGES allow</code> ausführen.</p>
+
+<h2>Diagnose</h2>
+<table><tr><th scope="row">Spotlight</th><td>1.29.0-test</td></tr><tr><th scope="row">Android</th><td>14</td></tr><tr><th scope="row">Android-Stufe (API)</th><td>34</td></tr><tr><th scope="row">Gerät</th><td>Google sdk_gphone64_x86_64</td></tr><tr><th scope="row">Bildschirm</th><td>1920 x 1080</td></tr><tr><th scope="row">Arbeitsspeicher gesamt (MB)</th><td>3922</td></tr><tr><th scope="row">Arbeitsspeicher frei (MB)</th><td>2224</td></tr><tr><th scope="row">Android meldet Speichermangel</th><td>nein</td></tr><tr><th scope="row">Browser-Baustein</th><td>com.google.android.webview 113.0.5672.136</td></tr><tr><th scope="row">Darf über anderen Apps zeigen</th><td>ja</td></tr><tr><th scope="row">VPN aktiv (z. B. Tailscale)</th><td>nein</td></tr><tr><th scope="row">Fenster zu sehen</th><td>nein</td></tr><tr><th scope="row">Darf sehen, welche App vorne läuft</th><td>nein</td></tr><tr><th scope="row">App vorne</th><td>–</td></tr><tr><th scope="row">Fenster gerade dezent</th><td>nein</td></tr><tr><th scope="row">Schaltet aus ohne Tastendruck nach (Minuten)</th><td>–</td></tr><tr><th scope="row">Dienst läuft seit (Sekunden)</th><td>35</td></tr><tr><th scope="row">Dienst gestartet</th><td>1</td></tr><tr><th scope="row">Dienst unerwartet neu gestartet</th><td>0</td></tr><tr><th scope="row">Webseiten-Prozess neu aufgebaut</th><td>0</td></tr><tr><th scope="row">Ladefehler</th><td>0</td></tr><tr><th scope="row">Letzter Ladefehler</th><td>–</td></tr><tr><th scope="row">Ambilight</th><td>aus</td></tr><tr><th scope="row">Ambilight: Farben gesendet</th><td>0</td></tr><tr><th scope="row">Ambilight: Bilder ausgewertet / davon schwarz / letztes vor (s)</th><td>–</td></tr><tr><th scope="row">Ambilight: Antwortzeit von Home Assistant (ms)</th><td>–</td></tr><tr><th scope="row">Ambilight: letzter Fehler</th><td>–</td></tr></table>
+<p class="klein">Dieselben Werte zum Kopieren: <code>/diagnose</code>. Steigt „Dienst unerwartet neu gestartet“, hat Android die App beendet – meist wegen Speichermangel, manchmal auch, weil die Google-Dienste neu gestartet sind. Das Fenster kommt danach von selbst wieder. Meldet der Fernseher „Schalten Sie Ihr Gerät aus“, obwohl ein Video läuft: Das ist die Abschaltung ohne Tastendruck (0 = nie). Befehle übers Handy oder Home Assistant zählen dafür nicht als Tastendruck. Ausschalten per adb: <code>settings put secure attentive_timeout -1</code>.</p>
+</body></html>
