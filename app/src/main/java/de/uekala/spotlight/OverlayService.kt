@@ -86,6 +86,28 @@ class OverlayService : Service() {
     private var aufblendenBis = 0L
 
     /** Schaut alle 2 Sekunden, welche App vorne läuft, solange das Fenster zu sehen ist. */
+    /** Wie stark das Fenster gerade wegen eines dunklen Films zusätzlich abgedunkelt ist (%). */
+    private var filmAbdunkeln = 0
+
+    /**
+     * Fenster passt sich dem Film an: In dunklen Szenen wird das kleine Fenster dunkler, damit es
+     * nicht blendet. Die Helligkeit des Films kommt vom Ambilight (nur das Bild ohne das Fenster).
+     */
+    private val filmFolgen = object : Runnable {
+        override fun run() {
+            val wv = webView
+            val ziel = if (prefs.fensterAnpassen && angezeigt && !prefs.vollbild) {
+                AmbiLogik.filmAbdunkeln(ambilight?.filmHelligkeit)
+            } else 0
+            val neu = AmbiLogik.abdunkelnSchritt(filmAbdunkeln, ziel)
+            if (neu != filmAbdunkeln) {
+                filmAbdunkeln = neu
+                if (wv != null && angezeigt) abdunkeln(wv)
+            }
+            main.postDelayed(this, if (ambilight != null || filmAbdunkeln > 0) FILM_TAKT_MS else FILM_RUHE_MS)
+        }
+    }
+
     private val vorneBeobachten = object : Runnable {
         override fun run() {
             main.removeCallbacks(this)
@@ -161,6 +183,9 @@ class OverlayService : Service() {
         override fun status(): String =
             aufHauptThread("""{"ok":false,"fehler":"keine antwort"}""") { statusJson() }
 
+        override fun ambiVorschau(): String =
+            aufHauptThread("""{"ok":false,"fehler":"keine antwort"}""") { ambiVorschauJson() }
+
         override fun diagnose(): String =
             aufHauptThread("""{"ok":false,"fehler":"keine antwort"}""") { Logik.jsonObjekt(messwerte().map { it.name to it.wert }) }
 
@@ -199,6 +224,7 @@ class OverlayService : Service() {
         laeuft = true
         registerReceiver(bildschirmAn, IntentFilter(Intent.ACTION_SCREEN_ON))
         main.post(vorneBeobachten) // Kino-Automat, auch wenn das Fenster aus ist
+        main.post(filmFolgen)
         main.postDelayed(updatePruefen, UPDATE_ERSTE_MS)
         // Ambilight lief, als die App beendet wurde (Update, Neustart, Speichermangel): nicht von selbst
         // wieder anwerfen, das entscheidet Home Assistant. Aber das Licht zurückstellen, wie es vorher war –
@@ -339,6 +365,11 @@ class OverlayService : Service() {
                 if (!prefs.dezentAuto) vorneApp = null
                 main.post(vorneBeobachten)
                 layoutAktualisieren()
+            }
+            "window_adapt" -> {
+                prefs.fensterAnpassen = Logik.schalter(wert, prefs.fensterAnpassen) ?: return "on, off oder toggle"
+                main.removeCallbacks(filmFolgen)
+                main.post(filmFolgen)
             }
             "ambilight_auto" -> {
                 prefs.ambiAuto = Logik.schalter(wert, prefs.ambiAuto) ?: return "on, off oder toggle"
@@ -497,6 +528,7 @@ class OverlayService : Service() {
     private fun eingeschaltet(nachNeustart: Boolean) {
         if (prefs.quellen().any { Logik.tailscaleAdresse(it.url) }) tailscaleAnstossen()
         main.removeCallbacks(startModusAnwenden)
+        main.removeCallbacks(filmFolgen)
         main.removeCallbacks(updatePruefen)
         startNachNeustart = nachNeustart
         main.postDelayed(startModusAnwenden, EINSCHALTEN_WARTEN_MS)
@@ -921,9 +953,9 @@ class OverlayService : Service() {
         if (am.isStreamMute(AudioManager.STREAM_MUSIC)) 0 else if (max > 0) am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max else -1
     } catch (e: RuntimeException) { -1 }
 
-    /** Legt im dezenten Fenster eine halbdurchsichtige schwarze Schicht über die Seite. */
+    /** Legt eine halbdurchsichtige schwarze Schicht über die Seite (dezent und/oder dunkler Film). */
     private fun abdunkeln(wv: WebView) {
-        val stufe = if (istDezent()) prefs.dezentAbdunkeln else 0
+        val stufe = AmbiLogik.abdunkelnZusammen(if (istDezent()) prefs.dezentAbdunkeln else 0, if (prefs.vollbild) 0 else filmAbdunkeln)
         wv.foreground = if (stufe == 0) null else ColorDrawable(Color.argb(stufe * 255 / 100, 0, 0, 0))
     }
 
@@ -1157,6 +1189,41 @@ class OverlayService : Service() {
 
     /** Was für Ambilight noch fehlt, oder null. */
     /** Lampen fürs ganze Bild, für links, für rechts und langsame; leere Angaben fallen weg. */
+    /** Wo das Fenster im Ambilight-Bild liegt; null im Vollbild und wenn es aus ist. */
+    private fun fensterImBild(w: Int, h: Int): Bereich? {
+        if (!angezeigt || prefs.vollbild) return null
+        val (fb, fh) = fensterProzent()
+        return AmbiLogik.fensterBereich(prefs.ecke, fb, fh, w, h)
+    }
+
+    /** Was das Ambilight gerade sieht und schickt, für die Vorschau in der Handy-App. */
+    private fun ambiVorschauJson(): String {
+        val a = ambilight
+        val zonen = ambiZonen()
+        val farben = a?.zonenFarben().orEmpty()
+        val v = a?.vorschau
+        val b = a?.vorschauBreite ?: 0
+        val h = if (v != null && b > 0) v.size / b else 0
+        val fenster = a?.let { fensterImBild(it.breite, it.hoehe) }
+        val block = Ambilight.VORSCHAU_BLOCK
+        return "{" +
+            "\"running\":${a != null}," +
+            "\"state\":${Logik.json(a?.zustand ?: if (prefs.ambilight) "startet" else "aus")}," +
+            "\"width\":$b,\"height\":$h," +
+            "\"pixels\":${if (v == null) "[]" else v.joinToString(",", "[", "]") { Logik.json(AmbiLogik.hex(it)) }}," +
+            "\"window\":${fenster?.let { "[${it.links / block},${it.oben / block},${(it.rechts + block - 1) / block},${(it.unten + block - 1) / block}]" } ?: "null"}," +
+            "\"film_brightness\":${a?.filmHelligkeit ?: "null"}," +
+            "\"window_dim\":$filmAbdunkeln," +
+            "\"zones\":[${zonen.withIndex().joinToString(",") { (i, z) ->
+                val f = farben.getOrNull(i)
+                "{\"lights\":[${z.lichter.joinToString(",") { Logik.json(it) }}]," +
+                    "\"side\":${z.seite?.let { Logik.json(it) } ?: "null"}," +
+                    "\"color\":${f?.let { Logik.json(AmbiLogik.hex((it.r shl 16) or (it.g shl 8) or it.b)) } ?: "null"}," +
+                    "\"brightness\":${f?.helligkeit ?: "null"}}"
+            }}]" +
+            "}"
+    }
+
     private fun ambiZonen(): List<Zone> = AmbiLogik.zonen(
         AmbiLogik.lichter(prefs.ambiLichter).orEmpty(),
         AmbiLogik.lichter(prefs.ambiLinks).orEmpty(),
@@ -1221,9 +1288,9 @@ class OverlayService : Service() {
                 auswahl = { w, hh ->
                     // Im Vollbild ist alles Fenster: das ganze Bild zählt.
                     val (fb, fh) = fensterProzent()
-                    val fenster = if (angezeigt && !prefs.vollbild) AmbiLogik.fensterBereich(prefs.ecke, fb, fh, w, hh) else null
-                    AmbiLogik.auswahl(prefs.ambiQuelle, fenster, fb * fh / 10_000.0)
+                    AmbiLogik.auswahl(prefs.ambiQuelle, fensterImBild(w, hh), fb * fh / 10_000.0)
                 },
+                fenster = { w, hh -> fensterImBild(w, hh) },
                 beiEnde = { alt ->
                     main.post {
                         if (ambilight === alt) {
@@ -1420,6 +1487,7 @@ class OverlayService : Service() {
             vorne = vorneApp,
             erlaubt = nutzungErlaubt(),
             ambiAuto = prefs.ambiAuto,
+            fensterAnpassen = prefs.fensterAnpassen,
         ),
         ambi = AmbiStand(
             gewuenscht = prefs.ambilight,
@@ -1532,6 +1600,7 @@ class OverlayService : Service() {
         if (f.containsKey("dezent_apps")) prefs.dezentAuto = f["dezent_auto"] != null
         // Der Haken steht nur da, solange Ambilight eingeschaltet ist; sonst bleibt der Wert.
         if (f.containsKey("ambi_auto_feld")) prefs.ambiAuto = f["ambi_auto"] != null
+        if (f.containsKey("ambi_auto_feld")) prefs.fensterAnpassen = f["fenster_anpassen"] != null
         main.post(vorneBeobachten)
         prefs.autostart = f["autostart"] != null
         val githubToken = f["github_token_neu"]?.trim().orEmpty()
@@ -1567,6 +1636,9 @@ class OverlayService : Service() {
             "\"subtle\":${angezeigt && istDezent()}," +
             "\"subtle_auto\":${prefs.dezentAuto}," +
             "\"ambilight_auto\":${prefs.ambiAuto}," +
+            "\"window_adapt\":${prefs.fensterAnpassen}," +
+            "\"window_dim\":$filmAbdunkeln," +
+            "\"film_brightness\":${ambilight?.filmHelligkeit ?: "null"}," +
             "\"volume\":${lautstaerkeProzent()}," +
             "\"subtle_size\":${prefs.dezentGroesse}," +
             "\"subtle_opacity\":${prefs.dezentDeckkraft}," +
@@ -1661,6 +1733,9 @@ class OverlayService : Service() {
         private const val NEUVERSUCH_MS = 15_000L
         /** Dauer fürs sanfte Ein- und Ausblenden von Fenster und Hinweis. */
         private const val EINBLENDEN_MS = 250L
+        /** Takt, in dem das Fenster der Film-Helligkeit folgt; ohne Ambilight seltener. */
+        private const val FILM_TAKT_MS = 250L
+        private const val FILM_RUHE_MS = 2000L
         /** Eckenradius im Bild im Bild: Bildhöhe / ECKEN_TEILER (1080 Pixel → 20). */
         private const val ECKEN_TEILER = 54f
         /** Befehle, die das Fenster einblenden und deshalb „seconds“ annehmen. */

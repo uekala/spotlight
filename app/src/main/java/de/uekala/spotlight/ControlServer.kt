@@ -26,6 +26,8 @@ interface Steuerung {
 
     /** Werte für die Fehlersuche als JSON: Gerät, Speicher, Zähler. */
     fun diagnose(): String
+    /** Was das Ambilight gerade sieht und an die Lampen schickt (JSON). */
+    fun ambiVorschau(): String
 
     /** Stand für die Einrichtungsseite; null, wenn die App gerade nicht antwortet. */
     fun einstellungen(): Einstellungen?
@@ -132,6 +134,7 @@ class ControlServer(
             cmd in BEFEHLE -> ergebnis(app.befehl(cmd, anfrage.wert, Logik.sekunden(anfrage.parameter["seconds"])))
             cmd == "" || cmd == "status" -> json(200, app.status())
             cmd == "diagnose" -> json(200, app.diagnose())
+            cmd == "ambilight_preview" -> json(200, app.ambiVorschau())
             cmd == "handy_apk" -> {
                 val (datei, grund) = app.handyApk(anfrage.wert?.trim()?.ifEmpty { null })
                 if (datei != null) {
@@ -258,7 +261,7 @@ class ControlServer(
         private const val MAX_INHALT = 64 * 1024
         const val LAEUFT_NOCH = "läuft noch"
         val BEFEHLE = setOf("show", "hide", "toggle", "reload", "next", "source", "url", "corner", "size", "opacity", "mode", "ambilight", "ambilight_window", "ambilight_source", "ambilight_style", "ambilight_brightness", "start_mode", "update", "click", "notify", "sleep",
-            "subtle", "subtle_auto", "peek", "ambilight_auto",
+            "subtle", "subtle_auto", "peek", "ambilight_auto", "window_adapt",
             "favorite", "favorite_save", "favorite_delete", "repeat", "video", "zoom", "source_save", "feature", "key", "type", "volume")
     }
 }

@@ -6,6 +6,11 @@
 - Befehle, Werte und Antworten der Steuerung bleiben gleich (`bild im bild`, `oben rechts`, Fehlergründe), Home-Assistant-Automationen laufen unverändert weiter
 - README auf Englisch: `README.en.md`
 
+## 1.30.0
+
+- **Fenster passt sich dem Film an**: In dunklen Filmszenen wird das kleine Fenster von selbst dunkler (bis 60 %), damit es nicht blendet; wird der Film wieder hell, hellt es langsam auf. Die Helligkeit kommt vom Ambilight-Bild ohne das Fenster, wirkt also, solange Ambilight läuft, und nicht im Vollbild. Schalter in der Handy-App, auf der Einrichtungsseite und per `window_adapt`. `/status` meldet `window_adapt`, `window_dim` und `film_brightness`
+- **Ambilight-Vorschau in der Handy-App** (Reiter „Mehr“): zeigt jede Sekunde, was das Ambilight sieht, wo das Fenster liegt, wie hell der Film ist und welche Farbe jede Lampengruppe gerade bekommt. Neuer Befehl `ambilight_preview`
+
 ## 1.29.0
 
 - Updates verstehen jetzt auch Release-Tags der Form `mobile-vX.Y.Z` (Stick und Handy-App). Vorbereitung auf das gemeinsame Release-Schema aller eigenen Apps: Ab 1.30.0 heißen die Tags `mobile-vX.Y.Z`. Wer 1.29.0 installiert hat, bekommt danach weiter Updates

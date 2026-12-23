@@ -48,6 +48,8 @@ The [German README](README.md) has more detail on every topic below.
 - Three styles: `ruhig` (calm, movies), `normal`, `dynamisch` (dynamic, music and sports); maximum brightness adjustable
 - **Slow lamps**: lamps that flicker on fast changes (such as Zigbee strips) always follow at the calm pace
 - Restores the lights to how they were when switched off
+- **Window adapts to the movie**: in dark scenes the small window dims by itself so it doesn't dazzle
+- **Ambilight preview** in the phone app: see what Ambilight sees and which colour each lamp group gets
 
 **Control**
 - **Phone app** as a remote, with **Share → Send to Spotlight** from YouTube and the browser, and a quick settings tile
@@ -136,6 +138,8 @@ The values stay German in every language (they are part of the API):
 | `ambilight_source` | `auto`, `fenster` (window), `hintergrund` (background) | what Ambilight analyses |
 | `ambilight_style` | `ruhig`, `normal`, `dynamisch` | how lively the lights follow |
 | `ambilight_brightness` | `5` to `100` | maximum brightness in % |
+| `window_adapt` | `on`, `off` or `toggle` | window adapts to the movie: darker in dark scenes (default on, works while Ambilight runs, not in full screen) |
+| `ambilight_preview` | – | what Ambilight sees right now, as JSON (small picture, window position, film brightness, last colour per lamp group) |
 | `favorite`, `favorite_save`, `favorite_delete` | name | show, save or delete a favorite |
 | `source_save` | source name | save the page in the window as this source's address |
 | `repeat` | `on`, `off` or `toggle` | loop videos in the window |

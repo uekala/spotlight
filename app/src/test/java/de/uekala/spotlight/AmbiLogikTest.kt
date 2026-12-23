@@ -322,4 +322,48 @@ class AmbiLogikTest {
         assertTrue(seite.contains("value=\"light.wohnzimmer_6\""))
         assertTrue(seite.contains("name=\"langsam\" value=\"light.kueche_streifen\""))
     }
+
+    @Test
+    fun `film helligkeit ohne fenster und balken`() {
+        assertEquals(100, AmbiLogik.filmHelligkeit(bild(0xFFFFFF), w, h, null))
+        assertEquals(null, AmbiLogik.filmHelligkeit(IntArray(0), 0, 0, null))
+        // Helles Fenster unten rechts in schwarzem Film: zählt nicht, Film bleibt dunkel.
+        val pixel = bild(0x000000)
+        val fenster = Bereich(40, 20, 64, 36)
+        for (y in 20 until 36) for (x in 40 until 64) pixel[y * w + x] = 0xFFFFFF
+        assertEquals(0, AmbiLogik.filmHelligkeit(pixel, w, h, fenster))
+        assertTrue(AmbiLogik.filmHelligkeit(pixel, w, h, null)!! > 10)
+    }
+
+    @Test
+    fun `fenster dunkler in dunklen szenen`() {
+        assertEquals(0, AmbiLogik.filmAbdunkeln(null))
+        assertEquals(AmbiLogik.FILM_MAX_ABDUNKELN, AmbiLogik.filmAbdunkeln(0))
+        assertEquals(AmbiLogik.FILM_MAX_ABDUNKELN, AmbiLogik.filmAbdunkeln(AmbiLogik.FILM_DUNKEL))
+        assertEquals(0, AmbiLogik.filmAbdunkeln(AmbiLogik.FILM_HELL))
+        assertEquals(0, AmbiLogik.filmAbdunkeln(80))
+        val mitte = AmbiLogik.filmAbdunkeln(20)
+        assertTrue(mitte in 1 until AmbiLogik.FILM_MAX_ABDUNKELN)
+        assertTrue(AmbiLogik.filmAbdunkeln(10) > AmbiLogik.filmAbdunkeln(30))
+    }
+
+    @Test
+    fun `abdunkeln zusammen und schrittweise`() {
+        assertEquals(0, AmbiLogik.abdunkelnZusammen(0, 0))
+        assertEquals(40, AmbiLogik.abdunkelnZusammen(40, 0))
+        assertEquals(76, AmbiLogik.abdunkelnZusammen(40, 60))
+        assertEquals(90, AmbiLogik.abdunkelnZusammen(90, 60))
+        // dunkler schnell, heller langsam
+        assertEquals(8, AmbiLogik.abdunkelnSchritt(0, 60))
+        assertEquals(60, AmbiLogik.abdunkelnSchritt(55, 60))
+        assertEquals(57, AmbiLogik.abdunkelnSchritt(60, 0))
+        assertEquals(0, AmbiLogik.abdunkelnSchritt(2, 0))
+        assertEquals(30, AmbiLogik.abdunkelnSchritt(30, 30))
+    }
+
+    @Test
+    fun `farbe als hex`() {
+        assertEquals("#ff8000", AmbiLogik.hex(0xFF8000))
+        assertEquals("#000a0b", AmbiLogik.hex(0x000A0B))
+    }
 }

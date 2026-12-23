@@ -45,10 +45,30 @@ data class Stand(
     val zoom: Int = -1,
     /** Lautstärke des Sticks in %, -1 = unbekannt (ab 1.26.0). */
     val lautstaerke: Int = -1,
+    /** Fenster passt sich dem Film an (dunkler in dunklen Szenen); null = Stick kann das nicht. */
+    val fensterAnpassen: Boolean? = null,
 ) {
     /** Ob der Stick die Funktion anbietet; ältere Sticks ohne Schalter bieten alles an. */
     fun an(name: String): Boolean = funktionen[name] != false
 }
+
+/** Eine Lampengruppe des Ambilights mit ihrer zuletzt erkannten Farbe (0xRRGGBB). */
+data class ZonenFarbe(val lichter: List<String>, val seite: String?, val farbe: Int?, val helligkeit: Int?)
+
+/** Was das Ambilight gerade sieht (/ambilight_preview, ab 1.30.0). */
+data class AmbiVorschau(
+    val laeuft: Boolean,
+    val zustand: String,
+    val breite: Int,
+    val hoehe: Int,
+    /** breite × hoehe Punkte 0xRRGGBB, Zeile für Zeile; null = noch kein Bild. */
+    val bild: IntArray?,
+    /** Wo das Spotlight-Fenster im Bild liegt: links, oben, rechts, unten (in Punkten); null = nirgends. */
+    val fenster: List<Int>?,
+    val filmHelligkeit: Int?,
+    val fensterAbdunkeln: Int,
+    val zonen: List<ZonenFarbe>,
+)
 
 /**
  * Alles ohne Android, damit es sich mit einfachen Tests prüfen lässt:
@@ -197,8 +217,50 @@ object HandyLogik {
             ambiAuto = ja("ambilight_auto"),
             zoom = zahl("zoom", -1),
             lautstaerke = zahl("volume", -1),
+            fensterAnpassen = o["window_adapt"] as? Boolean,
         )
     }
+
+    /** Liest /ambilight_preview. Kein lesbares Objekt: null. */
+    fun ambiVorschau(json: String?): AmbiVorschau? {
+        val o = Json.lesen(json) as? Map<*, *> ?: return null
+        if ("running" !in o) return null
+        val b = (o["width"] as? Number)?.toInt() ?: 0
+        val h = (o["height"] as? Number)?.toInt() ?: 0
+        val punkte = (o["pixels"] as? List<*>)?.map { farbe(it as? String) ?: 0 }.orEmpty()
+        val bild = if (b > 0 && h > 0 && punkte.size == b * h) punkte.toIntArray() else null
+        val fenster = (o["window"] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }?.takeIf { it.size == 4 }
+        val zonen = (o["zones"] as? List<*>)?.mapNotNull { z ->
+            val m = z as? Map<*, *> ?: return@mapNotNull null
+            ZonenFarbe(
+                lichter = (m["lights"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+                seite = m["side"] as? String,
+                farbe = farbe(m["color"] as? String),
+                helligkeit = (m["brightness"] as? Number)?.toInt(),
+            )
+        }.orEmpty()
+        return AmbiVorschau(
+            laeuft = o["running"] == true,
+            zustand = o["state"] as? String ?: "",
+            breite = if (bild != null) b else 0,
+            hoehe = if (bild != null) h else 0,
+            bild = bild,
+            fenster = fenster,
+            filmHelligkeit = (o["film_brightness"] as? Number)?.toInt(),
+            fensterAbdunkeln = (o["window_dim"] as? Number)?.toInt() ?: 0,
+            zonen = zonen,
+        )
+    }
+
+    /** „#rrggbb“ → 0xRRGGBB, sonst null. */
+    fun farbe(text: String?): Int? {
+        val t = text?.trim()?.removePrefix("#") ?: return null
+        if (t.length != 6) return null
+        return t.toIntOrNull(16)
+    }
+
+    /** Kurzer Name einer Lampe für die Vorschau: „light.leuchte_flur“ → „leuchte flur“. */
+    fun lampenName(id: String): String = id.substringAfter('.').replace('_', ' ')
 
     /** Fehlertext aus einer Antwort wie {"ok":false,"fehler":"quelle unbekannt"}, sonst null. */
     fun fehler(json: String?): String? = ((Json.lesen(json) as? Map<*, *>)?.get("fehler") as? String)?.ifBlank { null }

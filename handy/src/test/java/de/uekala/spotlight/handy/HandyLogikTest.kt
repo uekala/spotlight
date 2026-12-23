@@ -252,4 +252,49 @@ class HandyLogikTest {
         }
         assertEquals("Bild im Bild", HandyLogik.modusText(HandyLogik.BILD_IM_BILD))
     }
+
+    @Test
+    fun `ambilight vorschau lesen`() {
+        val v = HandyLogik.ambiVorschau(
+            """{"running":true,"state":"läuft","width":2,"height":1,"pixels":["#ff0000","#00ff00"],""" +
+                """"window":[1,0,2,1],"film_brightness":12,"window_dim":40,""" +
+                """"zones":[{"lights":["light.wohnzimmer"],"side":null,"color":"#ff8000","brightness":55},""" +
+                """{"lights":["light.links"],"side":"links","color":null,"brightness":null}]}"""
+        )!!
+        assertTrue(v.laeuft)
+        assertEquals(2, v.breite)
+        assertEquals(listOf(0xFF0000, 0x00FF00), v.bild!!.toList())
+        assertEquals(listOf(1, 0, 2, 1), v.fenster)
+        assertEquals(12, v.filmHelligkeit)
+        assertEquals(40, v.fensterAbdunkeln)
+        assertEquals(ZonenFarbe(listOf("light.wohnzimmer"), null, 0xFF8000, 55), v.zonen[0])
+        assertEquals(ZonenFarbe(listOf("light.links"), "links", null, null), v.zonen[1])
+    }
+
+    @Test
+    fun `ambilight vorschau ohne bild und kaputt`() {
+        val v = HandyLogik.ambiVorschau("""{"running":false,"state":"aus","width":0,"height":0,"pixels":[],"window":null,"film_brightness":null,"window_dim":0,"zones":[]}""")!!
+        assertFalse(v.laeuft)
+        assertNull(v.bild)
+        assertNull(v.fenster)
+        assertNull(v.filmHelligkeit)
+        // Punkte passen nicht zur Größe: kein Bild statt eines verschobenen.
+        assertNull(HandyLogik.ambiVorschau("""{"running":true,"width":3,"height":1,"pixels":["#000000"]}""")!!.bild)
+        assertNull(HandyLogik.ambiVorschau("""{"ok":false}"""))
+        assertNull(HandyLogik.ambiVorschau("kaputt"))
+    }
+
+    @Test
+    fun `farbe und lampenname`() {
+        assertEquals(0x0A0B0C, HandyLogik.farbe("#0a0b0c"))
+        assertNull(HandyLogik.farbe("#12"))
+        assertNull(HandyLogik.farbe(null))
+        assertEquals("leuchten wohnzimmer", HandyLogik.lampenName("light.leuchten_wohnzimmer"))
+    }
+
+    @Test
+    fun `fenster anpassen aus status`() {
+        assertEquals(true, HandyLogik.stand("""{"mode":"aus","window_adapt":true}""")!!.fensterAnpassen)
+        assertNull(HandyLogik.stand("""{"mode":"aus"}""")!!.fensterAnpassen)
+    }
 }
