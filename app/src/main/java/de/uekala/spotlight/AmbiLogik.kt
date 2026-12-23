@@ -239,6 +239,54 @@ object AmbiLogik {
         return aus
     }
 
+    /**
+     * Wie hell der Film gerade ist, 0 bis 100 (mittlere Leuchtdichte). Das Spotlight-Fenster
+     * [ohne] und schwarze Balken zählen nicht mit. null, wenn nichts vom Film zu sehen ist.
+     */
+    fun filmHelligkeit(pixel: IntArray, w: Int, h: Int, ohne: Bereich?): Int? {
+        val bild = bildOhneBalken(pixel, w, h, ohne)
+        var summe = 0.0
+        var anzahl = 0
+        for (y in 0 until h) for (x in 0 until w) {
+            if (ohne != null && ohne.enthaelt(x, y)) continue
+            if (!bild.enthaelt(x, y)) continue
+            val p = pixel[y * w + x]
+            summe += 0.2126 * ((p shr 16) and 0xFF) + 0.7152 * ((p shr 8) and 0xFF) + 0.0722 * (p and 0xFF)
+            anzahl++
+        }
+        if (anzahl == 0) return null
+        return (summe / anzahl * 100 / 255).roundToInt().coerceIn(0, 100)
+    }
+
+    /**
+     * Wie stark das Fenster zusätzlich abgedunkelt wird, damit es in dunklen Filmszenen nicht
+     * blendet: bis [FILM_DUNKEL] % Helligkeit voll ([FILM_MAX_ABDUNKELN] %), ab [FILM_HELL] % gar nicht,
+     * dazwischen gleitend.
+     */
+    fun filmAbdunkeln(filmHell: Int?): Int = when {
+        filmHell == null || filmHell >= FILM_HELL -> 0
+        filmHell <= FILM_DUNKEL -> FILM_MAX_ABDUNKELN
+        else -> FILM_MAX_ABDUNKELN * (FILM_HELL - filmHell) / (FILM_HELL - FILM_DUNKEL)
+    }
+
+    /** Zwei Abdunkel-Schichten übereinander (in %), z. B. Dezent und Film; höchstens 90 %. */
+    fun abdunkelnZusammen(a: Int, b: Int): Int =
+        (100 - (100 - a.coerceIn(0, 100)) * (100 - b.coerceIn(0, 100)) / 100).coerceAtMost(90)
+
+    /** Einen Schritt von [jetzt] Richtung [ziel]: dunkler schnell, heller langsam, damit es nicht flackert. */
+    fun abdunkelnSchritt(jetzt: Int, ziel: Int): Int = when {
+        ziel > jetzt -> minOf(ziel, jetzt + 8)
+        ziel < jetzt -> maxOf(ziel, jetzt - 3)
+        else -> jetzt
+    }
+
+    /** 0xRRGGBB als „#rrggbb“. */
+    fun hex(farbe: Int): String = "#%06x".format(farbe and 0xFFFFFF)
+
+    const val FILM_DUNKEL = 5
+    const val FILM_HELL = 35
+    const val FILM_MAX_ABDUNKELN = 60
+
     /** Ob sich das Senden lohnt: kleine Schwankungen würden die Lampen nur dauernd beschäftigen. */
     fun deutlichAnders(alt: Lichtfarbe?, neu: Lichtfarbe, stil: AmbiStil = NORMAL): Boolean {
         if (alt == null) return true

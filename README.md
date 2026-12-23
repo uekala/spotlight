@@ -409,6 +409,8 @@ rest_command:
 | `ambilight_window` | `on`, `off` oder `toggle` | kurz für `ambilight_source` `fenster` bzw. `hintergrund` |
 | `ambilight_style` | `ruhig`, `normal`, `dynamisch` | wie lebhaft das Licht folgt |
 | `ambilight_brightness` | `5` bis `100` | höchste Helligkeit des Lichts in % |
+| `window_adapt` | `on`, `off` oder `toggle` | Fenster passt sich dem Film an: in dunklen Szenen wird das Fenster dunkler (Standard: an, wirkt solange Ambilight läuft, nicht im Vollbild) |
+| `ambilight_preview` | – | was Ambilight gerade sieht, als JSON: kleines Bild (`width`, `height`, `pixels` als `#rrggbb`), Lage des Fensters (`window`), `film_brightness`, `window_dim` und je Lampengruppe die letzte Farbe (`zones`) |
 | `favorite` | Name | gemerkten Favoriten zeigen (Größe, Ecke, Quelle, Modus) |
 | `source_save` | Name einer Quelle | die Seite, die gerade im Fenster ist, als feste Adresse dieser Quelle merken (neue Quelle, wenn es sie nicht gibt); Handy-App: lange auf die Quelle drücken |
 | `favorite_save`, `favorite_delete` | Name | jetzigen Stand als Favoriten merken bzw. löschen |
@@ -480,7 +482,7 @@ automation:
 `{"visible":true,"source":"Home Assistant","url":"http://…","corner":"oben rechts","width":30,"height":35,"opacity":95,"sources":["Home Assistant","Jellyfin"],"hides_in":0,"version":"1.14.0",…}`.
 Dazu kommen unter anderem `mode`, `ambilight`, `ambilight_source`, `ambilight_style`, `repeat`, `zoom`, `favorites`,
 `start_mode`, `update_available`, `update_state`, `update_notes`, `sleep_in` (Minuten bis zum Abschalten),
-`load_error` (warum die Seite gerade nicht lädt, sonst `null`) und `vpn`. Damit wird das Fenster zu einem Schalter in Home Assistant:
+`load_error` (warum die Seite gerade nicht lädt, sonst `null`), `vpn`, `window_adapt`, `window_dim` (wie viel % das Fenster gerade wegen eines dunklen Films dunkler ist) und `film_brightness` (0 bis 100, `null` ohne Ambilight). Damit wird das Fenster zu einem Schalter in Home Assistant:
 
 ```yaml
 rest:

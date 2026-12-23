@@ -91,6 +91,11 @@ class Prefs(context: Context) {
         get() = p.getBoolean("ambi_auto", false)
         set(v) = p.edit().putBoolean("ambi_auto", v).apply()
 
+    /** Fenster passt sich dem Film an: in dunklen Szenen dunkler (braucht laufendes Ambilight). */
+    var fensterAnpassen: Boolean
+        get() = p.getBoolean("fenster_anpassen", true)
+        set(v) = p.edit().putBoolean("fenster_anpassen", v).apply()
+
     var dezentApps: String
         get() = p.getString("dezent_apps", "")!!
         set(v) = p.edit().putString("dezent_apps", v).apply()
