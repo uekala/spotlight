@@ -57,6 +57,7 @@ interface Steuerung {
  * GET /notify?value=Text&seconds=10: Hinweis oben im Bild, auch wenn das Fenster aus ist.
  * GET /mode?value=dezent oder /subtle?value=on|off|toggle: klein, durchsichtig, abgedunkelt.
  * GET /subtle_auto?value=on|off: von selbst dezent, solange eine Film-App vorne läuft.
+ * GET /subtle_bar?value=on|off: dezentes Fenster bei Filmen mit schwarzen Balken in den unteren Balken setzen.
  * GET /peek?seconds=10: dezentes Fenster kurz normal zeigen (ist es aus: so lange einblenden).
  * GET /handy_apk?value=1.14.0: Handy-App zum Herunterladen (202, solange der Stick sie noch holt).
  * GET /feature?value=ambilight:on|off: Funktion ein- oder ausschalten (siehe Funktionen.ALLE), /status meldet sie unter „features“.
@@ -261,7 +262,7 @@ class ControlServer(
         private const val MAX_INHALT = 64 * 1024
         const val LAEUFT_NOCH = "läuft noch"
         val BEFEHLE = setOf("show", "hide", "toggle", "reload", "next", "source", "url", "corner", "size", "opacity", "mode", "ambilight", "ambilight_window", "ambilight_source", "ambilight_style", "ambilight_brightness", "start_mode", "update", "click", "notify", "sleep",
-            "subtle", "subtle_auto", "peek", "ambilight_auto", "window_adapt",
+            "subtle", "subtle_auto", "subtle_bar", "peek", "ambilight_auto", "window_adapt",
             "favorite", "favorite_save", "favorite_delete", "repeat", "video", "zoom", "source_save", "feature", "key", "type", "volume")
     }
 }
