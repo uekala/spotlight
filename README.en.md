@@ -139,6 +139,7 @@ The values stay German in every language (they are part of the API):
 | `ambilight_style` | `ruhig`, `normal`, `dynamisch` | how lively the lights follow |
 | `ambilight_brightness` | `5` to `100` | maximum brightness in % |
 | `window_adapt` | `on`, `off` or `toggle` | window adapts to the movie: darker in dark scenes (default on, works while Ambilight runs, not in full screen) |
+| `subtle_bar` | `on`, `off` or `toggle` | subtle with letterboxed movies: the window sits in the bottom black bar instead of on the picture (default on, works while Ambilight runs) |
 | `ambilight_preview` | – | what Ambilight sees right now, as JSON (small picture, window position, film brightness, last colour per lamp group) |
 | `favorite`, `favorite_save`, `favorite_delete` | name | show, save or delete a favorite |
 | `source_save` | source name | save the page in the window as this source's address |

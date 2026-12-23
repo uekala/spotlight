@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.32.0
+
+- **Dezent im Filmbalken**: Hat der Film schwarze Balken (Breitwand), setzt sich das dezente Fenster ganz in den unteren Balken und liegt nicht mehr halb auf dem Bild. Der Balken wird über das Ambilight-Bild erkannt (etwa 20 Sekunden nach Filmstart, Untertitel stören nicht), wirkt also, solange Ambilight läuft. Ohne Balken oder solange ein Menü über dem Film liegt, bleibt das Fenster in seiner Ecke. Haken auf der Einrichtungsseite und Befehl `subtle_bar` (Standard: an). `/status` meldet `subtle_bar` und `bar` (Höhe des Balkens in % der Bildhöhe, 0 = Fenster in der Ecke)
+
 ## 1.31.1
 
 - **Updates lassen sich wieder installieren**: Seit 1.27.1 war die interne Versionsnummer (versionCode) kleiner als bei älteren Installationen, Android brach das Update mit „Downgrade detected“ ab. Sie liegt jetzt wieder darüber, bei Stick- und Handy-App

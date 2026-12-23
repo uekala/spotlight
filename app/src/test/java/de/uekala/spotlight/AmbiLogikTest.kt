@@ -366,4 +366,55 @@ class AmbiLogikTest {
         assertEquals("#ff8000", AmbiLogik.hex(0xFF8000))
         assertEquals("#000a0b", AmbiLogik.hex(0x000A0B))
     }
+
+    @Test
+    fun `balken unten wird nur aussen gemessen`() {
+        // Film mit Balken: unten 4 Zeilen schwarz, darin mittig helle Untertitel.
+        val pixel = bild(0xFFFFFF)
+        for (y in h - 4 until h) for (x in 0 until w) pixel[y * w + x] = 0x000000
+        for (x in 20 until 44) pixel[(h - 2) * w + x] = 0xFFFFFF
+        assertEquals(4, AmbiLogik.balkenUnten(pixel, w, h))
+        // Ohne Balken.
+        assertEquals(0, AmbiLogik.balkenUnten(bild(0xFFFFFF), w, h))
+        // Ganz dunkles Bild sagt nichts.
+        assertEquals(null, AmbiLogik.balkenUnten(bild(0x000000), w, h))
+        assertEquals(null, AmbiLogik.balkenUnten(IntArray(0), 0, 0))
+        // Helles Fenster im Balken zählt nicht.
+        val fenster = AmbiLogik.fensterImBalken("unten rechts", 20, 4, w, h)
+        for (y in h - 4 until h) for (x in 50 until 62) pixel[y * w + x] = 0xFFFFFF
+        assertEquals(0, AmbiLogik.balkenUnten(pixel, w, h))
+        assertEquals(4, AmbiLogik.balkenUnten(pixel, w, h, fenster))
+    }
+
+    @Test
+    fun `fenster im balken liegt unten an der gewaehlten seite`() {
+        val rechts = AmbiLogik.fensterImBalken("oben rechts", 20, 4, w, h)
+        assertEquals(h, rechts.unten)
+        assertEquals(h - 5, rechts.oben)
+        assertTrue(rechts.links > w / 2 && rechts.rechts <= w)
+        val links = AmbiLogik.fensterImBalken("unten links", 20, 4, w, h)
+        assertEquals(0, links.links)
+        assertTrue(links.rechts < w / 2)
+    }
+
+    @Test
+    fun `balken merker glaubt erst vielen bildern`() {
+        val m = BalkenMerker(fenster = 5)
+        // Dunkle Anfangsszene: Balken sieht höher aus, zu wenige Messungen zählen noch nicht.
+        repeat(4) { assertEquals(0, m.neu(6)) }
+        assertEquals(0, m.neu(null))
+        assertEquals(6, m.neu(6))
+        // Helle Szene zeigt den echten Balken: sofort kleiner.
+        assertEquals(4, m.neu(4))
+        // Lange dunkle Szene: wächst nicht wieder.
+        repeat(10) { assertEquals(4, m.neu(7)) }
+        // Zu dunkel sagt nichts.
+        assertEquals(4, m.neu(null))
+        // Menü über dem Bild oder Film ohne Balken: sofort weg.
+        assertEquals(0, m.neu(0))
+        repeat(4) { assertEquals(0, m.neu(4)) }
+        assertEquals(4, m.neu(4))
+        // Eine Zeile ist kein Balken.
+        assertEquals(0, m.neu(1))
+    }
 }
