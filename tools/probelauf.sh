@@ -103,6 +103,10 @@ adb shell wm dismiss-keyguard || true
 schritt "Installieren mit demselben Skript wie am echten Stick"
 # Ohne IP-Adresse nimmt das Skript das schon verbundene Gerät; es installiert, gibt das Overlay-Recht,
 # öffnet die App und wartet, bis die Steuerung antwortet.
+# Die Prüfungen unten lesen deutsche Texte: App-Sprache vorher auf Deutsch stellen (der Emulator spricht
+# Englisch). Dafür muss die App schon da sein; installieren.sh installiert danach noch einmal darüber.
+adb install "$APK" > /dev/null
+adb shell cmd locale set-app-locales "$PKG" --locales de-DE
 PAKET="$PKG" PORT="$PORT" bash "$HIER/installieren.sh" "$APK" || abbruch "installieren.sh ist fehlgeschlagen"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 erwarte 200 diagnose '"overlay":true'
@@ -203,7 +207,7 @@ grep -qF 'name="quellen"' "$ANTWORT" || abbruch "Einrichtungsseite ohne Quellenf
 # Seite zum Ansehen aufheben (Artefakt) und ins Protokoll legen
 cp "$ANTWORT" "$AUS/einrichtung.html"
 echo "::group::Einrichtungsseite (base64)"; echo "SEITE-ANFANG"; base64 -w 100 "$ANTWORT"; echo "SEITE-ENDE"; echo "::endgroup::"
-grep -qF '<option selected>unten links</option>' "$ANTWORT" || abbruch "Einrichtungsseite zeigt die Ecke nicht"
+grep -qF '<option value="unten links" selected>unten links</option>' "$ANTWORT" || abbruch "Einrichtungsseite zeigt die Ecke nicht"
 # über einen fremden Namen (umgebogene Internet-Adresse) gibt es die Seite nicht
 seite 403 -H "Host: boese.example.com" "$EINR"
 # ein Formular von einer fremden Webseite ändert nichts
@@ -318,6 +322,21 @@ for i in $(seq 1 30); do
   sleep 2
 done
 erwarte 200 status
+
+schritt "Englisch: App-Sprache umstellen, Seite spricht Englisch, Befehle bleiben"
+adb shell cmd locale set-app-locales "$PKG" --locales en-US
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$PKG/de.uekala.spotlight.MainActivity" > /dev/null
+for i in $(seq 1 30); do
+  [[ "$(steuerung status)" == "200" ]] && break
+  sleep 1
+done
+seite 200 "$EINR"
+grep -qF '<html lang="en">' "$ANTWORT" || abbruch "Einrichtungsseite nicht auf Englisch"
+grep -qF '<h2>Settings</h2>' "$ANTWORT" || abbruch "Einrichtungsseite nicht auf Englisch"
+erwarte 200 "mode?value=bild%20im%20bild"
+erwarte 200 status '"mode":"bild im bild"'
+adb exec-out screencap -p > "$AUS/8-englisch.png"
 
 schritt "Aufräumen"
 erwarte 200 hide

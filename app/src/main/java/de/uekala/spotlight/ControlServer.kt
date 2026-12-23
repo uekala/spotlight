@@ -156,14 +156,14 @@ class ControlServer(
     /** Seite zum Bedienen und Einrichten im Browser. */
     private fun einrichtung(methode: String, anfrage: Anfrage, kopf: Map<String, String>, inhalt: String): Antwort {
         if (!Logik.lokalerHost(kopf["host"])) {
-            return seite(403, Einrichtung.hinweis("Diese Seite geht nur über die IP-Adresse des Sticks, z. B. http://192.168.178.50:$port/"))
+            return seite(403, Einrichtung.hinweis(tr("Diese Seite geht nur über die IP-Adresse des Sticks, z. B. http://192.168.178.50:$port/", "This page only works via the TV's IP address, e.g. http://192.168.178.50:$port/")))
         }
         val token = app.token()
         if (methode == "POST") {
-            val felder = Logik.formular(inhalt) ?: return seite(400, Einrichtung.hinweis("Die Eingabe war nicht lesbar."))
+            val felder = Logik.formular(inhalt) ?: return seite(400, Einrichtung.hinweis(tr("Die Eingabe war nicht lesbar.", "The input could not be read.")))
             // Ein Formular von einer fremden Webseite darf hier nichts ändern.
             if (!Logik.eigenerUrsprung(kopf["origin"], kopf["host"])) {
-                return seite(403, Einrichtung.hinweis("Die Eingabe kam nicht von dieser Seite und wurde verworfen."))
+                return seite(403, Einrichtung.hinweis(tr("Die Eingabe kam nicht von dieser Seite und wurde verworfen.", "The input did not come from this page and was discarded.")))
             }
             if (token.isNotEmpty() && !gleich(felder["token"], token)) return seite(403, Einrichtung.anmeldung(falsch = true))
             val aktion = felder["aktion"].orEmpty()
@@ -173,12 +173,12 @@ class ControlServer(
                 aktion in BEFEHLE -> app.befehl(aktion, felder["wert"], null)
                 else -> "unbekannte aktion"
             }
-            val fehler = if (grund == null || grund == LAEUFT_NOCH) null else "Das hat nicht geklappt: $grund"
+            val fehler = if (grund == null || grund == LAEUFT_NOCH) null else tr("Das hat nicht geklappt: $grund", "That didn't work: $grund")
             val meldung = when {
                 fehler != null -> null
-                aktion == "speichern" || aktion == "ambilight_speichern" -> "Gespeichert."
-                aktion == "ambilight" && grund == LAEUFT_NOCH -> "Ambilight startet. Fragt der Fernseher nach der Aufnahme, dort bestätigen."
-                aktion == "update" && grund == LAEUFT_NOCH -> "Läuft. Lade die Seite in ein paar Sekunden neu, dann steht hier das Ergebnis."
+                aktion == "speichern" || aktion == "ambilight_speichern" -> tr("Gespeichert.", "Saved.")
+                aktion == "ambilight" && grund == LAEUFT_NOCH -> tr("Ambilight startet. Fragt der Fernseher nach der Aufnahme, dort bestätigen.", "Ambilight is starting. If the TV asks about screen capture, confirm there.")
+                aktion == "update" && grund == LAEUFT_NOCH -> tr("Läuft. Lade die Seite in ein paar Sekunden neu, dann steht hier das Ergebnis.", "Running. Reload the page in a few seconds to see the result.")
                 else -> null
             }
             // Nach dem Absenden zurück zur Seite (mit dem jetzt gültigen Token), damit „Neu laden“ nichts doppelt schickt.
@@ -189,7 +189,7 @@ class ControlServer(
             return seite(if (angegeben == null) 200 else 403, Einrichtung.anmeldung(falsch = angegeben != null))
         }
         val stand = app.einstellungen()
-            ?: return seite(503, Einrichtung.hinweis("Die App antwortet gerade nicht. Bitte gleich noch einmal versuchen."))
+            ?: return seite(503, Einrichtung.hinweis(tr("Die App antwortet gerade nicht. Bitte gleich noch einmal versuchen.", "The app is not responding right now. Please try again shortly.")))
         return seite(200, Einrichtung.seite(stand, anfrage.parameter["m"], anfrage.parameter["f"], kopf["host"]?.trim()))
     }
 

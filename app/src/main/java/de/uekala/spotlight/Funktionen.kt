@@ -8,11 +8,16 @@ package de.uekala.spotlight
 data class Funktion(
     /** Name für /feature, /status und die Einstellungen. */
     val name: String,
-    val titel: String,
-    val beschreibung: String,
+    private val titelDe: String,
+    private val beschreibungDe: String,
     /** An für neue Installationen. Bestehende behalten beim Update alles an, wie bisher. */
     val beiNeuen: Boolean,
-)
+    private val titelEn: String,
+    private val beschreibungEn: String,
+) {
+    fun titel() = tr(titelDe, titelEn)
+    fun beschreibung() = tr(beschreibungDe, beschreibungEn)
+}
 
 object Funktionen {
     const val AMBILIGHT = "ambilight"
@@ -23,15 +28,20 @@ object Funktionen {
 
     val ALLE = listOf(
         Funktion(HOME_ASSISTANT, "Home Assistant",
-            "Kameras aus Home Assistant im Fenster (camera.…) und Ereignisse wie spotlight_sleep und spotlight_load_error.", false),
+            "Kameras aus Home Assistant im Fenster (camera.…) und Ereignisse wie spotlight_sleep und spotlight_load_error.", false,
+            "Home Assistant", "Home Assistant cameras in the window (camera.…) and events such as spotlight_sleep and spotlight_load_error."),
         Funktion(AMBILIGHT, "Ambilight",
-            "Färbt Lampen aus Home Assistant passend zum Bild.", false),
+            "Färbt Lampen aus Home Assistant passend zum Bild.", false,
+            "Ambilight", "Colours Home Assistant lamps to match the picture."),
         Funktion(SEITEN, "Seiten-Anpassungen",
-            "Für Seiten, die Fernseher abweisen: Waipu.tv bekommt einen PC-Browser und die Begrüßung wird weggeklickt.", false),
+            "Für Seiten, die Fernseher abweisen: Waipu.tv bekommt einen PC-Browser und die Begrüßung wird weggeklickt.", false,
+            "Site tweaks", "For sites that turn TVs away: Waipu.tv gets a desktop browser and its welcome screen is clicked away."),
         Funktion(VPN, "Tailscale anstoßen",
-            "Startet die Tailscale-App, wenn eine Quelle über Tailscale läuft (100.x oder *.ts.net) und das VPN aus ist.", false),
+            "Startet die Tailscale-App, wenn eine Quelle über Tailscale läuft (100.x oder *.ts.net) und das VPN aus ist.", false,
+            "Nudge Tailscale", "Starts the Tailscale app when a source runs over Tailscale (100.x or *.ts.net) and the VPN is off."),
         Funktion(UPDATES, "Updates von GitHub",
-            "Sucht neue Versionen in den GitHub-Releases und installiert sie auf Wunsch.", true),
+            "Sucht neue Versionen in den GitHub-Releases und installiert sie auf Wunsch.", true,
+            "Updates from GitHub", "Looks for new versions in the GitHub releases and installs them if you want."),
     )
 
     fun gibt(name: String?): Funktion? = ALLE.firstOrNull { it.name == name?.trim()?.lowercase() }

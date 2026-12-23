@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.31.0
+
+- **Spotlight auf Englisch**: Stick-App, Einrichtungs-Assistent, Einrichtungsseite, Hinweise im Fenster und Handy-App sprechen Englisch, wenn das Gerät nicht auf Deutsch eingestellt ist. Ab Android 13 lässt sich die Sprache auch nur für Spotlight wählen (Einstellungen → Apps → Spotlight → Sprache)
+- Befehle, Werte und Antworten der Steuerung bleiben gleich (`bild im bild`, `oben rechts`, Fehlergründe), Home-Assistant-Automationen laufen unverändert weiter
+- README auf Englisch: `README.en.md`
+
 ## 1.30.0
 
 - **Fenster passt sich dem Film an**: In dunklen Filmszenen wird das kleine Fenster von selbst dunkler (bis 60 %), damit es nicht blendet; wird der Film wieder hell, hellt es langsam auf. Die Helligkeit kommt vom Ambilight-Bild ohne das Fenster, wirkt also, solange Ambilight läuft, und nicht im Vollbild. Schalter in der Handy-App, auf der Einrichtungsseite und per `window_adapt`. `/status` meldet `window_adapt`, `window_dim` und `film_brightness`

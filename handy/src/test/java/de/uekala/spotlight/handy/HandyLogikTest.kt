@@ -241,6 +241,19 @@ class HandyLogikTest {
     }
 
     @Test
+    fun `aufschriften auf englisch, werte bleiben deutsch`() {
+        try {
+            Sprache.waehlen(java.util.Locale.US)
+            assertEquals("Picture in picture", HandyLogik.modusText(HandyLogik.BILD_IM_BILD))
+            assertEquals("zuletzt" to "As last time", HandyLogik.START_MODI.last())
+            assertEquals("top left", Sprache.ecke(HandyLogik.ECKEN.first()))
+        } finally {
+            Sprache.englisch = false
+        }
+        assertEquals("Bild im Bild", HandyLogik.modusText(HandyLogik.BILD_IM_BILD))
+    }
+
+    @Test
     fun `ambilight vorschau lesen`() {
         val v = HandyLogik.ambiVorschau(
             """{"running":true,"state":"läuft","width":2,"height":1,"pixels":["#ff0000","#00ff00"],""" +

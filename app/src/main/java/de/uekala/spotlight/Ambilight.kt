@@ -246,7 +246,7 @@ class Ambilight(
         val code = try {
             ha.dienst("light", "turn_on", AmbiLogik.lichtJson(zonen[zone].lichter, f, zs.uebergangS), ANTWORT_MS, ohneAntwortOk = true)
         } catch (e: IOException) {
-            fehler = jetzt() + " Home Assistant nicht erreichbar (${e.message ?: e.javaClass.simpleName})"
+            fehler = jetzt() + tr(" Home Assistant nicht erreichbar", " Home Assistant not reachable") + " (${e.message ?: e.javaClass.simpleName})"
             letzte[zone] = null
             naechsterVersand = SystemClock.elapsedRealtime() + FEHLER_PAUSE_MS
             return
@@ -287,7 +287,7 @@ class Ambilight(
         val code = try {
             ha.dienst(bereich, dienst, inhalt, 10_000, ohneAntwortOk)
         } catch (e: IOException) {
-            fehler = jetzt() + " Home Assistant nicht erreichbar (${e.message ?: e.javaClass.simpleName})"
+            fehler = jetzt() + tr(" Home Assistant nicht erreichbar", " Home Assistant not reachable") + " (${e.message ?: e.javaClass.simpleName})"
             return false
         }
         if (code in 200..299 || code == HomeAssistant.OHNE_ANTWORT) return true

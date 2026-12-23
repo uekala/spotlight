@@ -92,16 +92,16 @@ class MainActivity : Activity() {
         text("Spotlight", 28f)
         status = text("")
         qr = ImageView(this).apply {
-            contentDescription = "QR-Code: Einrichtungsseite am Handy öffnen"
+            contentDescription = tr("QR-Code: Einrichtungsseite am Handy öffnen", "QR code: open the settings page on your phone")
             setPadding(0, pad / 2, 0, pad / 2)
         }.also { liste.addView(it, LinearLayout.LayoutParams(pad * 8, pad * 8)) }
 
         // Fehlt das Overlay-Recht, steht das ganz oben – ohne geht nichts.
         rechtBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { liste.addView(it) }
-        text("Overlay-Berechtigung fehlt. Ohne sie kann Spotlight nichts über die TV-App legen.", 16f, rechtBlock)
-        knopf("Overlay-Berechtigung erteilen", rechtBlock) { berechtigungAnfragen() }
+        text(tr("Overlay-Berechtigung fehlt. Ohne sie kann Spotlight nichts über die TV-App legen.", "Overlay permission is missing. Without it Spotlight can't appear over the TV app."), 16f, rechtBlock)
+        knopf(tr("Overlay-Berechtigung erteilen", "Grant overlay permission"), rechtBlock) { berechtigungAnfragen() }
 
-        zeigenKnopf = knopf("Fenster zeigen und zurück zur TV-App") {
+        zeigenKnopf = knopf(tr("Fenster zeigen und zurück zur TV-App", "Show window and return to TV")) {
             val portAlt = prefs.port; val tokenAlt = prefs.token
             speichern()
             if (prefs.port != portAlt || prefs.token != tokenAlt) OverlayService.neuStarten(this)
@@ -110,19 +110,19 @@ class MainActivity : Activity() {
             OverlayService.senden(this, "mode", Logik.BILD_IM_BILD)
             moveTaskToBack(true) // zurück zur TV-App, Fenster bleibt
         }
-        knopf("Dezent zeigen (klein, durchsichtig, zum Film)") {
+        knopf(tr("Dezent zeigen (klein, durchsichtig, zum Film)", "Show subtle (small, see-through, for movies)")) {
             speichern()
             OverlayService.senden(this, "mode", Logik.DEZENT)
             moveTaskToBack(true)
         }
-        knopf("Vollbild (Fernbedienung bedient das Fenster)") {
+        knopf(tr("Vollbild (Fernbedienung bedient das Fenster)", "Full screen (remote controls the window)")) {
             speichern()
             OverlayService.senden(this, "mode", Logik.VOLLBILD)
             moveTaskToBack(true)
         }
-        knopf("Fenster aus – Stick normal nutzen") { OverlayService.senden(this, "hide") }
+        knopf(tr("Fenster aus – Stick normal nutzen", "Window off – use the TV normally")) { OverlayService.senden(this, "hide") }
 
-        abschnitt("Fenster")
+        abschnitt(tr("Fenster", "Window"))
         quelleKnopf = knopf("") {
             prefs.quellenText = quellen.text.toString()
             prefs.naechsteQuelle(); beschriften()
@@ -148,33 +148,33 @@ class MainActivity : Activity() {
             layoutGeaendert()
         }
 
-        abschnitt("Quellen")
-        quellen = feld("Eine pro Zeile: Name = Adresse (http oder https)", prefs.quellenText, zeilen = 4)
-        knopf("Bei aktueller Quelle anmelden (Home Assistant, Jellyfin)") {
+        abschnitt(tr("Quellen", "Sources"))
+        quellen = feld(tr("Eine pro Zeile: Name = Adresse (http oder https)", "One per line: Name = address (http or https)"), prefs.quellenText, zeilen = 4)
+        knopf(tr("Bei aktueller Quelle anmelden (Home Assistant, Jellyfin)", "Sign in to current source (Home Assistant, Jellyfin)")) {
             speichern()
             val q = prefs.aktuelleQuelle()
             if (q == null) {
-                Toast.makeText(this, "Keine Quelle eingetragen. Eine pro Zeile: Name = Adresse", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr("Keine Quelle eingetragen. Eine pro Zeile: Name = Adresse", "No source entered. One per line: Name = address"), Toast.LENGTH_LONG).show()
                 return@knopf
             }
             if (Logik.kamera(q.url) != null) {
-                Toast.makeText(this, "Kameras brauchen keine Anmeldung, nur Adresse und Token von Home Assistant (Ambilight).", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr("Kameras brauchen keine Anmeldung, nur Adresse und Token von Home Assistant (Ambilight).", "Cameras need no sign-in, only the Home Assistant address and token (Ambilight)."), Toast.LENGTH_LONG).show()
                 return@knopf
             }
             startActivity(Intent(this, LoginActivity::class.java).putExtra("url", q.url))
         }
 
-        abschnitt("Erweitert")
-        breite = feld("Breite in % des Bildes (10–90)", prefs.breiteProzent.toString(), zahl = true)
-        hoehe = feld("Höhe in % des Bildes (10–90)", prefs.hoeheProzent.toString(), zahl = true)
-        deckkraft = feld("Deckkraft in % (20–100)", prefs.deckkraft.toString(), zahl = true)
-        port = feld("Port für die Steuerung aus Home Assistant (1024–65535)", prefs.port.toString(), zahl = true)
-        token = feld("Token (optional, schützt die Steuerung)", prefs.token)
+        abschnitt(tr("Erweitert", "Advanced"))
+        breite = feld(tr("Breite in % des Bildes (10–90)", "Width in % of the screen (10–90)"), prefs.breiteProzent.toString(), zahl = true)
+        hoehe = feld(tr("Höhe in % des Bildes (10–90)", "Height in % of the screen (10–90)"), prefs.hoeheProzent.toString(), zahl = true)
+        deckkraft = feld(tr("Deckkraft in % (20–100)", "Opacity in % (20–100)"), prefs.deckkraft.toString(), zahl = true)
+        port = feld(tr("Port für die Steuerung aus Home Assistant (1024–65535)", "Port for control from Home Assistant (1024–65535)"), prefs.port.toString(), zahl = true)
+        token = feld(tr("Token (optional, schützt die Steuerung)", "Token (optional, protects control)"), prefs.token)
         autostart = CheckBox(this).apply {
-            text = "Nach dem Einschalten automatisch starten"; isChecked = prefs.autostart
+            text = tr("Nach dem Einschalten automatisch starten", "Start automatically after power-on"); isChecked = prefs.autostart
         }.also { liste.addView(it) }
-        knopf("Speichern") { speichernMitRueckmeldung(); layoutGeaendert() }
-        knopf("Einrichtungs-Assistent noch einmal") { speichern(); assistentStarten() }
+        knopf(tr("Speichern", "Save")) { speichernMitRueckmeldung(); layoutGeaendert() }
+        knopf(tr("Einrichtungs-Assistent noch einmal", "Run setup wizard again")) { speichern(); assistentStarten() }
 
         einstellungen = ScrollView(this).apply { addView(liste) }
         setContentView(einstellungen)
@@ -252,7 +252,7 @@ class MainActivity : Activity() {
         speichern()
         val gespeichert = felder.map { it.second().toString() }
         felder.forEachIndexed { i, (feld, _) -> if (eingegeben[i] != gespeichert[i]) feld.setText(gespeichert[i]) }
-        val text = if (eingegeben == gespeichert) "Gespeichert" else "Gespeichert. Nicht erlaubte Werte wurden ersetzt – die Felder zeigen, was gilt."
+        val text = if (eingegeben == gespeichert) tr("Gespeichert", "Saved") else tr("Gespeichert. Nicht erlaubte Werte wurden ersetzt – die Felder zeigen, was gilt.", "Saved. Values out of range were replaced – the fields show what applies.")
         Toast.makeText(this, text, if (eingegeben == gespeichert) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
     }
 
@@ -260,18 +260,18 @@ class MainActivity : Activity() {
         val recht = Settings.canDrawOverlays(this)
         rechtBlock.visibility = if (recht) View.GONE else View.VISIBLE
         status.text = if (OverlayService.steuerungFehler == null) {
-            "Einrichten am Handy oder PC: http://${ip()}:${prefs.port}/ (oder den QR-Code mit dem Handy scannen)\n" +
-                "Steuerung aus Home Assistant: http://${ip()}:${prefs.port}/toggle"
+            tr("Einrichten am Handy oder PC: http://${ip()}:${prefs.port}/ (oder den QR-Code mit dem Handy scannen)\n", "Set up on a phone or PC: http://${ip()}:${prefs.port}/ (or scan the QR code with your phone)\n") +
+                tr("Steuerung aus Home Assistant: http://${ip()}:${prefs.port}/toggle", "Control from Home Assistant: http://${ip()}:${prefs.port}/toggle")
         } else {
-            "Steuerung aus Home Assistant geht gerade nicht: Port ${prefs.port} ist belegt. " +
-                "Läuft daneben die Testversion? Sonst unter „Erweitert“ einen anderen Port eintragen."
+            tr("Steuerung aus Home Assistant geht gerade nicht: Port ${prefs.port} ist belegt. ", "Control from Home Assistant isn't working: port ${prefs.port} is in use. ") +
+                tr("Läuft daneben die Testversion? Sonst unter „Erweitert“ einen anderen Port eintragen.", "Is the test version running alongside? Otherwise enter another port under “Advanced”.")
         }
         qrZeigen()
-        quelleKnopf.text = "Quelle: ${prefs.aktuelleQuelle()?.name ?: "keine"}  ›"
-        eckeKnopf.text = "Position: ${prefs.ecke}  ›"
+        quelleKnopf.text = tr("Quelle", "Source") + ": ${prefs.aktuelleQuelle()?.name ?: tr("keine", "none")}  ›"
+        eckeKnopf.text = "Position: ${Sprache.ecke(prefs.ecke)}  ›"
         val stufe = Logik.GROESSEN.firstOrNull { (_, b, h) -> b == prefs.breiteProzent && h == prefs.hoeheProzent }
-        groesseKnopf.text = "Größe: ${stufe?.first ?: "eigene"} (${prefs.breiteProzent} × ${prefs.hoeheProzent} %)  ›"
-        deckkraftKnopf.text = "Deckkraft: ${prefs.deckkraft} %  ›"
+        groesseKnopf.text = tr("Größe", "Size") + ": ${stufe?.first?.let { Sprache.groesse(it) } ?: tr("eigene", "custom")} (${prefs.breiteProzent} × ${prefs.hoeheProzent} %)  ›"
+        deckkraftKnopf.text = tr("Deckkraft", "Opacity") + ": ${prefs.deckkraft} %  ›"
         // Die Fernbedienung soll beim Öffnen gleich auf dem wichtigsten Knopf stehen.
         val start = if (recht) zeigenKnopf else rechtBlock.getChildAt(1)
         if (currentFocus == null || currentFocus === start) start.requestFocus()
@@ -297,7 +297,7 @@ class MainActivity : Activity() {
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
             )
         } catch (e: ActivityNotFoundException) {
-            status.text = "Dieses Gerät hat keinen Einstellungsdialog dafür.\nPer ADB freischalten:\n" +
+            status.text = tr("Dieses Gerät hat keinen Einstellungsdialog dafür.\nPer ADB freischalten:\n", "This device has no settings dialog for it.\nAllow via ADB:\n") +
                 "adb shell appops set $packageName SYSTEM_ALERT_WINDOW allow"
         }
     }

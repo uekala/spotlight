@@ -89,26 +89,26 @@ object HandyLogik {
     val ECKEN = listOf("oben links", "oben rechts", "unten links", "unten rechts")
     val STILE = listOf("ruhig", "normal", "dynamisch")
     /** Was Ambilight auswertet: Wert für /ambilight_source und Aufschrift. */
-    val AMBI_QUELLEN = listOf("auto" to "Automatisch", "fenster" to "Fenster", "hintergrund" to "Hintergrund")
+    val AMBI_QUELLEN get() = listOf("auto" to tr("Automatisch", "Automatic"), "fenster" to tr("Fenster", "Window"), "hintergrund" to tr("Hintergrund", "Background"))
     /** Beim Einschalten zeigen: Wert für /start_mode und Aufschrift. */
-    val START_MODI = listOf(AUS to "Nichts", BILD_IM_BILD to "Bild im Bild", DEZENT to "Dezent", VOLLBILD to "Vollbild", "zuletzt" to "Wie zuletzt")
+    val START_MODI get() = listOf(AUS to tr("Nichts", "Nothing"), BILD_IM_BILD to tr("Bild im Bild", "Picture in picture"), DEZENT to tr("Dezent", "Subtle"), VOLLBILD to tr("Vollbild", "Full screen"), "zuletzt" to tr("Wie zuletzt", "As last time"))
     /** Schlaf-Timer: Wert für /sleep und Aufschrift. */
-    val SCHLAF = listOf("30" to "30 Min", "60" to "60 Min", "90" to "90 Min", "aus" to "Aus")
+    val SCHLAF get() = listOf("30" to "30 Min", "60" to "60 Min", "90" to "90 Min", "aus" to tr("Aus", "Off"))
     /** Video im Fenster: Wert für /video und Aufschrift. */
     val VIDEO = listOf("previous" to "⏮", "pause" to "⏸", "play" to "▶", "next" to "⏭")
     /** Spulen (ab 1.26.0): Wert für /video und Aufschrift. */
     val SPULEN = listOf("rewind" to "⏪ 10 s", "forward" to "10 s ⏩")
     /** Lautstärke des Sticks (ab 1.26.0): Wert für /volume und Aufschrift. */
-    val LAUTSTAERKE = listOf("leiser" to "🔉 leiser", "stumm" to "🔇", "lauter" to "🔊 lauter")
+    val LAUTSTAERKE get() = listOf("leiser" to tr("🔉 leiser", "🔉 quieter"), "stumm" to "🔇", "lauter" to tr("🔊 lauter", "🔊 louder"))
     /** Seitengröße: Wert für /zoom und Aufschrift. */
-    val ZOOMS = listOf("kleiner" to "− kleiner", "normal" to "100 %", "größer" to "+ größer", "anpassen" to "An Fenster anpassen")
+    val ZOOMS get() = listOf("kleiner" to tr("− kleiner", "− smaller"), "normal" to "100 %", "größer" to tr("+ größer", "+ larger"), "anpassen" to tr("An Fenster anpassen", "Fit to window"))
 
     /** Text für den Zustand oben: welcher Modus gerade zu sehen ist. */
     fun modusText(modus: String): String = when (modus) {
-        VOLLBILD -> "Vollbild"
-        BILD_IM_BILD -> "Bild im Bild"
-        DEZENT -> "Dezent"
-        else -> "Fenster aus"
+        VOLLBILD -> tr("Vollbild", "Full screen")
+        BILD_IM_BILD -> tr("Bild im Bild", "Picture in picture")
+        DEZENT -> tr("Dezent", "Subtle")
+        else -> tr("Fenster aus", "Window off")
     }
 
     /**

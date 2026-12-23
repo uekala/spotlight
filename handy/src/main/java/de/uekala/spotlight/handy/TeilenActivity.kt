@@ -21,19 +21,19 @@ class TeilenActivity : Activity() {
         val link = HandyLogik.linkAusText(text)
         val prefs = HandyPrefs(this)
         when {
-            link == null -> melden("Darin steckt kein Link.")
+            link == null -> melden(tr("Darin steckt kein Link.", "There is no link in it."))
             !prefs.eingerichtet -> {
-                melden("Spotlight ist noch nicht eingerichtet. Bitte die App einmal öffnen.")
+                melden(tr("Spotlight ist noch nicht eingerichtet. Bitte die App einmal öffnen.", "Spotlight isn't set up yet. Please open the app once."))
                 startActivity(Intent(this, MainActivity::class.java))
             }
             else -> {
                 val app = applicationContext
                 Thread {
                     val a = Verbindung(prefs).senden(HandyLogik.befehl("url", link), app)
-                    val meldung = a.problem() ?: "Läuft im Fenster."
+                    val meldung = a.problem() ?: tr("Läuft im Fenster.", "Playing in the window.")
                     android.os.Handler(app.mainLooper).post { Toast.makeText(app, meldung, Toast.LENGTH_LONG).show() }
                 }.start()
-                melden("Wird an Spotlight geschickt …")
+                melden(tr("Wird an Spotlight geschickt …", "Sending to Spotlight …"))
             }
         }
         finish()

@@ -322,9 +322,9 @@ if(weiter(k)){e.preventDefault();e.stopPropagation();}},false);
             "<div style=\"width:6vw;height:6vw;border-radius:50%;border:0.6vw solid #41bdf5;border-top-color:transparent;" +
             "animation:d 1.4s linear infinite;margin-bottom:3vw\"></div>" +
             "<style>@keyframes d{to{transform:rotate(360deg)}}</style>" +
-            "<div style=\"font-size:5vw;font-weight:bold\">${html(rechner.ifEmpty { "Seite" })} antwortet gerade nicht</div>" +
+            "<div style=\"font-size:5vw;font-weight:bold\">${html(tr("${rechner.ifEmpty { "Seite" }} antwortet gerade nicht", "${rechner.ifEmpty { "The page" }} is not responding"))}</div>" +
             (if (hinweis.isNotEmpty()) "<div style=\"font-size:3.6vw;color:#41bdf5;margin-top:2vw\">${html(hinweis)}</div>" else "") +
-            "<div style=\"font-size:2.6vw;opacity:.6;margin-top:2vw\">${html(grund)} · neuer Versuch alle $sekunden Sekunden</div></body>"
+            "<div style=\"font-size:2.6vw;opacity:.6;margin-top:2vw\">${html(grund)} · ${tr("neuer Versuch alle $sekunden Sekunden", "retrying every $sekunden seconds")}</div></body>"
 
     /** Livebild einer Kamera bei Home Assistant (MJPEG, braucht das Token im Kopf der Anfrage). */
     fun kameraAdresse(haAdresse: String, kamera: String): String =

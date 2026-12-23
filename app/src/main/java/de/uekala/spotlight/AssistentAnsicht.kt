@@ -65,7 +65,7 @@ class AssistentAnsicht(
         }.also { liste.addView(it) }
 
         fun titel(t: String) {
-            text("Schritt ${schritt + 1} von 5", 14f)
+            text(tr("Schritt ${schritt + 1} von 5", "Step ${schritt + 1} of 5"), 14f)
             text(t, 28f).setTypeface(null, Typeface.BOLD)
         }
 
@@ -77,22 +77,22 @@ class AssistentAnsicht(
 
         when (schritt) {
             0 -> {
-                titel("Willkommen bei Spotlight")
-                text("Spotlight zeigt eine Webseite als Bild im Bild über dem Fernsehbild: YouTube, Home Assistant, " +
-                    "Jellyfin oder jede andere Seite. Du steuerst es mit der Fernbedienung, am Handy oder aus Home Assistant.")
-                text("Die Einrichtung dauert eine Minute. Mit „Zurück“ auf der Fernbedienung kommst du jederzeit einen Schritt zurück.", 16f)
+                titel(tr("Willkommen bei Spotlight", "Welcome to Spotlight"))
+                text(tr("Spotlight zeigt eine Webseite als Bild im Bild über dem Fernsehbild: YouTube, Home Assistant, ", "Spotlight shows a web page as picture in picture over the TV picture: YouTube, Home Assistant, ") +
+                    tr("Jellyfin oder jede andere Seite. Du steuerst es mit der Fernbedienung, am Handy oder aus Home Assistant.", "Jellyfin or any other site. You control it with the remote, from your phone or from Home Assistant."))
+                text(tr("Die Einrichtung dauert eine Minute. Mit „Zurück“ auf der Fernbedienung kommst du jederzeit einen Schritt zurück.", "Setup takes a minute. “Back” on the remote always takes you one step back."), 16f)
                 if (!Settings.canDrawOverlays(a)) {
-                    text("Zuerst braucht Spotlight die Erlaubnis, sich über andere Apps zu legen. Such in der Liste Spotlight und schalte es ein.")
-                    fokus = knopf("Erlaubnis erteilen") { berechtigungAnfragen() }
-                    knopf("Später") { weiter(1) }
+                    text(tr("Zuerst braucht Spotlight die Erlaubnis, sich über andere Apps zu legen. Such in der Liste Spotlight und schalte es ein.", "First, Spotlight needs permission to appear over other apps. Find Spotlight in the list and switch it on."))
+                    fokus = knopf(tr("Erlaubnis erteilen", "Grant permission")) { berechtigungAnfragen() }
+                    knopf(tr("Später", "Later")) { weiter(1) }
                 } else {
-                    fokus = knopf("Los geht's") { weiter(1) }
+                    fokus = knopf(tr("Los geht's", "Let's go")) { weiter(1) }
                 }
-                knopf("Assistent überspringen") { fertig(zeigen = false) }
+                knopf(tr("Assistent überspringen", "Skip setup")) { fertig(zeigen = false) }
             }
             1 -> {
-                titel("Was willst du sehen?")
-                text("Wähl eine oder mehrere Quellen. Später wechselst du mit einem Knopf zwischen ihnen.", 16f)
+                titel(tr("Was willst du sehen?", "What do you want to watch?"))
+                text(tr("Wähl eine oder mehrere Quellen. Später wechselst du mit einem Knopf zwischen ihnen.", "Pick one or more sources. Later you switch between them with one button."), 16f)
                 val reihe = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }.also { liste.addView(it) }
                 val knoepfe = Assistent.VORLAGEN.map { v -> v to knopf("", reihe) {} }
                 quellenFeld = EditText(a).apply {
@@ -106,66 +106,66 @@ class AssistentAnsicht(
                     quellenFeld.setText(Assistent.umschalten(quellenFeld.text.toString(), v))
                     beschriften()
                 }
-                text("Eine Quelle pro Zeile, Name = Adresse. Passe die Adressen an, etwa die IP deines Jellyfin-Servers:", 14f)
+                text(tr("Eine Quelle pro Zeile, Name = Adresse. Passe die Adressen an, etwa die IP deines Jellyfin-Servers:", "One source per line, Name = address. Adjust the addresses, such as the IP of your Jellyfin server:"), 14f)
                 liste.addView(quellenFeld)
-                text("Tippen geht am Handy leichter: Im letzten Schritt zeigt Spotlight einen QR-Code dafür.", 14f)
+                text(tr("Tippen geht am Handy leichter: Im letzten Schritt zeigt Spotlight einen QR-Code dafür.", "Typing is easier on a phone: the last step shows a QR code for that."), 14f)
                 beschriften()
                 fokus = knoepfe.first().second
-                knopf("Weiter") {
+                knopf(tr("Weiter", "Next")) {
                     val jetzt = quellenFeld.text.toString()
                     if (Assistent.beispielOffen(jetzt)) {
-                        Toast.makeText(a, "Eine Adresse ist noch ein Beispiel. Bitte anpassen oder am Handy nachtragen.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(a, tr("Eine Adresse ist noch ein Beispiel. Bitte anpassen oder am Handy nachtragen.", "One address is still an example. Please adjust it or add it later on your phone."), Toast.LENGTH_LONG).show()
                     }
                     weiter(2)
                 }
             }
             2 -> {
-                titel("Was soll Spotlight noch können?")
-                text("Alles hier ist freiwillig. Du kannst es später in den Einstellungen ändern.", 16f)
+                titel(tr("Was soll Spotlight noch können?", "What else should Spotlight do?"))
+                text(tr("Alles hier ist freiwillig. Du kannst es später in den Einstellungen ändern.", "Everything here is optional. You can change it later in the settings."), 16f)
                 for (f in Funktionen.ALLE) {
                     val b = knopf("") {}
-                    fun beschriften() { b.text = (if (prefs.an(f.name)) "✓ " else "✗ ") + f.titel }
+                    fun beschriften() { b.text = (if (prefs.an(f.name)) "✓ " else "✗ ") + f.titel() }
                     b.setOnClickListener { prefs.setzen(f.name, !prefs.an(f.name)); beschriften() }
                     beschriften()
                     if (fokus == null) fokus = b
-                    text(f.beschreibung, 14f)
+                    text(f.beschreibung(), 14f)
                 }
-                knopf("Weiter") { weiter(3) }
+                knopf(tr("Weiter", "Next")) { weiter(3) }
             }
             3 -> {
-                titel("Steuerung schützen")
-                text("Spotlight lässt sich im Heimnetz steuern: vom Handy, vom PC und aus Home Assistant. " +
-                    "Mit einem Token darf das nur, wer es kennt. Empfohlen, sobald noch andere in deinem WLAN sind.", 16f)
+                titel(tr("Steuerung schützen", "Protect control"))
+                text(tr("Spotlight lässt sich im Heimnetz steuern: vom Handy, vom PC und aus Home Assistant. ", "Spotlight can be controlled on your home network: from a phone, a PC and Home Assistant. ") +
+                    tr("Mit einem Token darf das nur, wer es kennt. Empfohlen, sobald noch andere in deinem WLAN sind.", "With a token, only those who know it can. Recommended if others use your Wi-Fi."), 16f)
                 if (prefs.token.isEmpty()) {
-                    fokus = knopf("Token erzeugen (empfohlen)") { tokenSetzen(Assistent.zufallsToken()) }
-                    knopf("Ohne Token weiter") { weiter(4) }
+                    fokus = knopf(tr("Token erzeugen (empfohlen)", "Create token (recommended)")) { tokenSetzen(Assistent.zufallsToken()) }
+                    knopf(tr("Ohne Token weiter", "Continue without token")) { weiter(4) }
                 } else {
-                    text("Dein Token: ${prefs.token}", 24f)
-                    text("Das Handy übernimmt es im nächsten Schritt per QR-Code. Für Home Assistant: Kopfzeile " +
-                        "„Authorization: Bearer ${prefs.token}“ oder ?token=${prefs.token} an die Adresse hängen.", 14f)
-                    fokus = knopf("Weiter") { weiter(4) }
-                    knopf("Neues Token") { tokenSetzen(Assistent.zufallsToken()) }
-                    knopf("Token entfernen") { tokenSetzen("") }
+                    text(tr("Dein Token: ${prefs.token}", "Your token: ${prefs.token}"), 24f)
+                    text(tr("Das Handy übernimmt es im nächsten Schritt per QR-Code. Für Home Assistant: Kopfzeile ", "Your phone picks it up via QR code in the next step. For Home Assistant: add the header ") +
+                        tr("„Authorization: Bearer ${prefs.token}“ oder ?token=${prefs.token} an die Adresse hängen.", "“Authorization: Bearer ${prefs.token}” or append ?token=${prefs.token} to the address."), 14f)
+                    fokus = knopf(tr("Weiter", "Next")) { weiter(4) }
+                    knopf(tr("Neues Token", "New token")) { tokenSetzen(Assistent.zufallsToken()) }
+                    knopf(tr("Token entfernen", "Remove token")) { tokenSetzen("") }
                 }
             }
             else -> {
-                titel("Fertig")
+                titel(tr("Fertig", "Done"))
                 val ip = MainActivity.ip()
                 if (ip != MainActivity.KEINE_IP && OverlayService.steuerungFehler == null) {
-                    text("Scann den Code mit dem Handy: Dort trägst du Quellen bequem ein, und die Handy-App " +
-                        "verbindet sich mit einem Tipp – Adresse und Token sind schon drin.", 16f)
+                    text(tr("Scann den Code mit dem Handy: Dort trägst du Quellen bequem ein, und die Handy-App ", "Scan the code with your phone: there you can enter sources comfortably, and the phone app ") +
+                        tr("verbindet sich mit einem Tipp – Adresse und Token sind schon drin.", "connects with one tap – address and token are already in."), 16f)
                     val inhalt = "http://$ip:${prefs.port}" + Einrichtung.adresse(prefs.token)
                     ImageView(a).apply {
-                        contentDescription = "QR-Code: Einrichtungsseite am Handy öffnen"
+                        contentDescription = tr("QR-Code: Einrichtungsseite am Handy öffnen", "QR code: open the settings page on your phone")
                         try { setImageBitmap(MainActivity.qrBild(inhalt, 400)) } catch (e: Exception) { }
                     }.also { liste.addView(it, LinearLayout.LayoutParams(pad * 8, pad * 8)) }
                     text(inhalt, 14f)
                 } else {
-                    text("Der Stick ist gerade in keinem Netz. Sobald er im WLAN ist, zeigt Spotlight die Adresse und einen QR-Code in den Einstellungen.", 16f)
+                    text(tr("Der Stick ist gerade in keinem Netz. Sobald er im WLAN ist, zeigt Spotlight die Adresse und einen QR-Code in den Einstellungen.", "The TV is not on a network right now. Once it is on Wi-Fi, Spotlight shows the address and a QR code in the settings."), 16f)
                 }
-                text("Tipp: Spotlight lässt sich auch auf eine Taste der Fernbedienung legen (App-Kachel „Spotlight ein/aus“).", 14f)
-                fokus = knopf("Fenster zeigen") { fertig(zeigen = true) }
-                knopf("Zu den Einstellungen") { fertig(zeigen = false) }
+                text(tr("Tipp: Spotlight lässt sich auch auf eine Taste der Fernbedienung legen (App-Kachel „Spotlight ein/aus“).", "Tip: you can also put Spotlight on a remote button (app tile “Spotlight on/off”)."), 14f)
+                fokus = knopf(tr("Fenster zeigen", "Show window")) { fertig(zeigen = true) }
+                knopf(tr("Zu den Einstellungen", "To the settings")) { fertig(zeigen = false) }
             }
         }
 
@@ -188,7 +188,7 @@ class AssistentAnsicht(
             prefs.aktiveQuelle = 0
         }
         if (zeigen && !Settings.canDrawOverlays(a)) {
-            Toast.makeText(a, "Ohne Overlay-Erlaubnis kann Spotlight kein Fenster zeigen.", Toast.LENGTH_LONG).show()
+            Toast.makeText(a, tr("Ohne Overlay-Erlaubnis kann Spotlight kein Fenster zeigen.", "Without overlay permission Spotlight can't show a window."), Toast.LENGTH_LONG).show()
             schritt = 0; zeigen(); return
         }
         prefs.assistentNoetig = false
@@ -199,7 +199,7 @@ class AssistentAnsicht(
         try {
             a.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${a.packageName}")))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(a, "Dieses Gerät hat keinen Dialog dafür. Per ADB: adb shell appops set ${a.packageName} SYSTEM_ALERT_WINDOW allow", Toast.LENGTH_LONG).show()
+            Toast.makeText(a, tr("Dieses Gerät hat keinen Dialog dafür. Per ADB: adb shell appops set ${a.packageName} SYSTEM_ALERT_WINDOW allow", "This device has no dialog for it. Via ADB: adb shell appops set ${a.packageName} SYSTEM_ALERT_WINDOW allow"), Toast.LENGTH_LONG).show()
         }
     }
 }

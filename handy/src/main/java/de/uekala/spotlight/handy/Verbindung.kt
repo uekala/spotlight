@@ -17,6 +17,11 @@ import java.util.concurrent.atomic.AtomicReference
 class HandyPrefs(context: Context) {
     private val p = context.getSharedPreferences("spotlight_handy", Context.MODE_PRIVATE)
 
+    init {
+        // Sprache der App (Handysprache oder in Android unter „App-Sprache“ gewählt), siehe [Sprache].
+        Sprache.waehlen(context.resources.configuration.locales[0])
+    }
+
     var zuHause: String
         get() = p.getString("zu_hause", "")!!
         set(v) = p.edit().putString("zu_hause", v.trim()).apply()
@@ -45,9 +50,9 @@ class Antwort(val code: Int, val text: String, val ueber: String?) {
     /** Kurzer Satz für den Nutzer, wenn es nicht geklappt hat; sonst null. */
     fun problem(): String? = when {
         ok -> null
-        code == 0 -> "Spotlight ist nicht erreichbar. Läuft der Stick, und bist du im WLAN oder in Tailscale?"
-        code == 403 -> "Spotlight verlangt ein Token. Trag es unter „Einrichtung“ bei „Verbindung“ ein."
-        else -> "Das hat nicht geklappt: " + (HandyLogik.fehler(text) ?: "Fehler $code")
+        code == 0 -> tr("Spotlight ist nicht erreichbar. Läuft der Stick, und bist du im WLAN oder in Tailscale?", "Spotlight is not reachable. Is the TV on, and are you on Wi-Fi or Tailscale?")
+        code == 403 -> tr("Spotlight verlangt ein Token. Trag es unter „Einrichtung“ bei „Verbindung“ ein.", "Spotlight needs a token. Enter it under “Setup” at “Connection”.")
+        else -> tr("Das hat nicht geklappt: ", "That didn't work: ") + (HandyLogik.fehler(text) ?: tr("Fehler $code", "error $code"))
     }
 }
 
@@ -93,8 +98,8 @@ class Verbindung(private val prefs: HandyPrefs) {
     /** Wie die Adresse heißt, über die es geklappt hat. */
     fun weg(basis: String?): String = when (basis) {
         null -> ""
-        HandyLogik.grundadresse(prefs.zuHause) -> "im WLAN"
-        HandyLogik.grundadresse(prefs.unterwegs) -> "über Tailscale"
+        HandyLogik.grundadresse(prefs.zuHause) -> tr("im WLAN", "on Wi-Fi")
+        HandyLogik.grundadresse(prefs.unterwegs) -> tr("über Tailscale", "via Tailscale")
         else -> ""
     }
 
