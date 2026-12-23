@@ -10,6 +10,33 @@ import kotlin.math.sqrt
 data class Lichtfarbe(val r: Int, val g: Int, val b: Int, val helligkeit: Int)
 
 /** Bereich im verkleinerten Bild, der nicht mitzählt (das Fenster selbst). Rechts und unten ausschließlich. */
+/**
+ * Merkt sich über viele Bilder, wie hoch der schwarze Balken unten ist. Ein einzelnes Bild täuscht:
+ * In einer dunklen Szene sieht der Balken höher aus, als er ist. Deshalb gilt der kleinste Wert der
+ * letzten [fenster] Messungen. Kleiner wird der Balken sofort (Film ohne Balken, Menü über dem
+ * Bild); gefunden wird er erst, wenn alle [fenster] Messungen ihn zeigen, und danach wächst er
+ * nicht mehr. Unter [mindestens] Zeilen gilt er als nicht vorhanden.
+ */
+class BalkenMerker(private val fenster: Int = 40, private val mindestens: Int = 2) {
+    private val letzte = ArrayDeque<Int>()
+
+    /** Der Balken, auf den man sich verlassen kann, in Zeilen; 0 = keiner. */
+    var zeilen = 0
+        private set
+
+    /** Nimmt eine Messung auf ([gemessen] = null: Bild zu dunkel, sagt nichts) und liefert [zeilen]. */
+    fun neu(gemessen: Int?): Int {
+        if (gemessen == null) return zeilen
+        letzte.addLast(gemessen)
+        while (letzte.size > fenster) letzte.removeFirst()
+        val kleinster = letzte.min().let { if (it < mindestens) 0 else it }
+        // Einmal gefunden, wächst der Balken nicht mehr (eine lange dunkle Szene würde das Fenster
+        // sonst ins Bild schieben); neu gesucht wird erst, wenn er ganz weg war.
+        zeilen = if (zeilen == 0 && letzte.size >= fenster) kleinster else min(zeilen, kleinster)
+        return zeilen
+    }
+}
+
 data class Bereich(val links: Int, val oben: Int, val rechts: Int, val unten: Int) {
     fun enthaelt(x: Int, y: Int) = x in links until rechts && y in oben until unten
 
@@ -205,6 +232,38 @@ object AmbiLogik {
         var rechts = w
         while (w - rechts < maxSpalten && spalteDunkel(rechts - 1)) rechts--
         return Bereich(links, oben, rechts, unten)
+    }
+
+    /**
+     * Wie viele Zeilen am unteren Rand ein schwarzer Balken sind. Geschaut wird nur links und rechts
+     * außen (je [BALKEN_RAND] der Breite): Untertitel in der Mitte des Balkens stören so nicht.
+     * Punkte in [ohne] (das Spotlight-Fenster) zählen als dunkel. null, wenn das Bild unten so
+     * dunkel ist, dass sich nichts sagen lässt (Nachtszene, schwarzes Bild).
+     */
+    fun balkenUnten(pixel: IntArray, w: Int, h: Int, ohne: Bereich? = null): Int? {
+        if (w <= 0 || h <= 0 || pixel.size < w * h) return null
+        val rand = (w * BALKEN_RAND).toInt().coerceAtLeast(1)
+        fun dunkel(x: Int, y: Int): Boolean {
+            if (ohne != null && ohne.enthaelt(x, y)) return true
+            val p = pixel[y * w + x]
+            return max((p shr 16) and 0xFF, max((p shr 8) and 0xFF, p and 0xFF)) <= BALKEN
+        }
+        fun zeileDunkel(y: Int) = (0 until rand).all { dunkel(it, y) } && (w - rand until w).all { dunkel(it, y) }
+        val maxZeilen = (h * MAX_BALKEN).toInt()
+        var zeilen = 0
+        while (zeilen <= maxZeilen && zeilen < h && zeileDunkel(h - 1 - zeilen)) zeilen++
+        return zeilen.takeIf { it <= maxZeilen }
+    }
+
+    /**
+     * Wo das dezente Fenster liegt, wenn es im unteren Balken sitzt: [breiteProzent] breit, unten
+     * [zeilen] hoch, links oder rechts wie [ecke], mit 2 % Rand zur Seite (wie das Fenster selbst).
+     */
+    fun fensterImBalken(ecke: String, breiteProzent: Int, zeilen: Int, w: Int, h: Int): Bereich {
+        val fb = (w * breiteProzent + 99) / 100
+        val rand = (w * 0.02).toInt()
+        val links = if (ecke.endsWith("links")) rand else w - rand - fb
+        return Bereich(max(0, links - 1), max(0, h - zeilen - 1), min(w, links + fb + 1), h)
     }
 
     /** Farbton in Grad (0 bis unter 360). */
@@ -405,6 +464,9 @@ object AmbiLogik {
 
     /** Höchstens so viel des Bildes je Seite gilt als Balken (21:9 braucht 12 %, 4:3 12,5 %). */
     private const val MAX_BALKEN = 0.2
+
+    /** So viel der Breite links und rechts außen entscheidet, ob eine Zeile zum unteren Balken gehört. */
+    private const val BALKEN_RAND = 0.2
 
     /** Heller als das ist kein Punkt im Bild: gilt als schwarz. */
     private const val SCHWARZ = 4

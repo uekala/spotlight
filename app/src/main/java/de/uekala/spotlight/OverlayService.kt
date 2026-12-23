@@ -90,6 +90,12 @@ class OverlayService : Service() {
     private var filmAbdunkeln = 0
 
     /**
+     * Schwarzer Balken unten im Film in Promille der Bildhöhe, solange das dezente Fenster darin
+     * sitzen soll; 0 = Fenster bleibt in seiner Ecke. Kommt vom Ambilight-Bild.
+     */
+    private var balkenPromille = 0
+
+    /**
      * Fenster passt sich dem Film an: In dunklen Szenen wird das kleine Fenster dunkler, damit es
      * nicht blendet. Die Helligkeit des Films kommt vom Ambilight (nur das Bild ohne das Fenster).
      */
@@ -103,6 +109,11 @@ class OverlayService : Service() {
             if (neu != filmAbdunkeln) {
                 filmAbdunkeln = neu
                 if (wv != null && angezeigt) abdunkeln(wv)
+            }
+            val balken = if (prefs.dezentBalken && angezeigt && istDezent()) ambilight?.balkenUnten ?: 0 else 0
+            if (balken != balkenPromille) {
+                balkenPromille = balken
+                layoutAktualisieren()
             }
             main.postDelayed(this, if (ambilight != null || filmAbdunkeln > 0) FILM_TAKT_MS else FILM_RUHE_MS)
         }
@@ -365,6 +376,11 @@ class OverlayService : Service() {
                 if (!prefs.dezentAuto) vorneApp = null
                 main.post(vorneBeobachten)
                 layoutAktualisieren()
+            }
+            "subtle_bar" -> {
+                prefs.dezentBalken = Logik.schalter(wert, prefs.dezentBalken) ?: return "on, off oder toggle"
+                main.removeCallbacks(filmFolgen)
+                main.post(filmFolgen)
             }
             "window_adapt" -> {
                 prefs.fensterAnpassen = Logik.schalter(wert, prefs.fensterAnpassen) ?: return "on, off oder toggle"
@@ -1193,6 +1209,7 @@ class OverlayService : Service() {
     private fun fensterImBild(w: Int, h: Int): Bereich? {
         if (!angezeigt || prefs.vollbild) return null
         val (fb, fh) = fensterProzent()
+        if (balkenPromille > 0) return AmbiLogik.fensterImBalken(prefs.ecke, fb, (h * balkenPromille + 999) / 1000, w, h)
         return AmbiLogik.fensterBereich(prefs.ecke, fb, fh, w, h)
     }
 
@@ -1401,9 +1418,11 @@ class OverlayService : Service() {
         val deckkraft = if (dezent) prefs.dezentDeckkraft else prefs.deckkraft
         val (breite, hoehe) = fensterProzent()
         val durchlassen = Build.VERSION.SDK_INT < 31 || deckkraft <= 80
+        // Film mit schwarzen Balken: Das dezente Fenster sitzt ganz im unteren Balken, nicht mehr auf dem Bild.
+        val imBalken = dezent && balkenPromille > 0
         return WindowManager.LayoutParams(
             bildB * breite / 100,
-            bildH * hoehe / 100,
+            if (imBalken) bildH * balkenPromille / 1000 else bildH * hoehe / 100,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // Fenster nimmt keine Eingaben an: die Fernbedienung bedient weiter die TV-App
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1413,9 +1432,9 @@ class OverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            this.gravity = gravity
+            this.gravity = if (imBalken) Gravity.BOTTOM or (if (prefs.ecke.endsWith("links")) Gravity.START else Gravity.END) else gravity
             x = rand
-            y = rand
+            y = if (imBalken) 0 else rand
             alpha = deckkraft / 100f
         }
     }
@@ -1488,6 +1507,7 @@ class OverlayService : Service() {
             erlaubt = nutzungErlaubt(),
             ambiAuto = prefs.ambiAuto,
             fensterAnpassen = prefs.fensterAnpassen,
+            balken = prefs.dezentBalken,
         ),
         ambi = AmbiStand(
             gewuenscht = prefs.ambilight,
@@ -1601,6 +1621,8 @@ class OverlayService : Service() {
         // Der Haken steht nur da, solange Ambilight eingeschaltet ist; sonst bleibt der Wert.
         if (f.containsKey("ambi_auto_feld")) prefs.ambiAuto = f["ambi_auto"] != null
         if (f.containsKey("ambi_auto_feld")) prefs.fensterAnpassen = f["fenster_anpassen"] != null
+        // Ältere Formulare und Skripte kennen den Haken noch nicht: dann bleibt er, wie er ist.
+        if (f.containsKey("dezent_balken_feld")) prefs.dezentBalken = f["dezent_balken"] != null
         main.post(vorneBeobachten)
         prefs.autostart = f["autostart"] != null
         val githubToken = f["github_token_neu"]?.trim().orEmpty()
@@ -1635,6 +1657,8 @@ class OverlayService : Service() {
             "\"opacity\":${prefs.deckkraft}," +
             "\"subtle\":${angezeigt && istDezent()}," +
             "\"subtle_auto\":${prefs.dezentAuto}," +
+            "\"subtle_bar\":${prefs.dezentBalken}," +
+            "\"bar\":${(balkenPromille + 5) / 10}," +
             "\"ambilight_auto\":${prefs.ambiAuto}," +
             "\"window_adapt\":${prefs.fensterAnpassen}," +
             "\"window_dim\":$filmAbdunkeln," +

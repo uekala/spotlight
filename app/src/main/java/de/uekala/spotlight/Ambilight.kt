@@ -93,6 +93,12 @@ class Ambilight(
     @Volatile var filmHelligkeit: Int? = null
         private set
 
+    /** Schwarzer Balken unten im Bild in Promille der Bildhöhe (über viele Bilder gesichert); 0 = keiner. */
+    @Volatile var balkenUnten: Int = 0
+        private set
+    private val balkenMerker = BalkenMerker()
+    private var balkenGemessenUm = 0L
+
     /** Je Zone die zuletzt erkannte Farbe (für die Vorschau in der Handy-App). */
     fun zonenFarben(): List<Lichtfarbe?> = letzte.toList()
 
@@ -206,6 +212,12 @@ class Ambilight(
         val hell = AmbiLogik.filmHelligkeit(pixel, breite, hoehe, fenster(breite, hoehe))
         // Geglättet, damit ein einzelner Blitz das Fenster nicht gleich aufhellt.
         filmHelligkeit = hell?.let { neu -> filmHelligkeit?.let { (it * 2 + neu + 1) / 3 } ?: neu }
+        // Zwei Messungen je Sekunde reichen: Der Merker braucht 40 davon, also rund 20 Sekunden.
+        if (letztesBildUm - balkenGemessenUm >= BALKEN_ABSTAND_MS) {
+            balkenGemessenUm = letztesBildUm
+            val zeilen = balkenMerker.neu(AmbiLogik.balkenUnten(pixel, breite, hoehe, fenster(breite, hoehe)))
+            balkenUnten = zeilen * 1000 / hoehe
+        }
         val teil = auswahl(breite, hoehe)
         val gewaehlt = stil()
         val grenze = maxHelligkeit()
@@ -301,6 +313,7 @@ class Ambilight(
         private const val TAG = "Spotlight"
         const val BREITE = 64
         const val VORSCHAU_BLOCK = 2
+        private const val BALKEN_ABSTAND_MS = 500L
         /** Pause, wenn Home Assistant nicht rechtzeitig geantwortet hat. */
         private const val LANGSAM_ABSTAND_MS = 1500L
         private const val FEHLER_PAUSE_MS = 5000L
