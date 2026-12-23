@@ -10,7 +10,10 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.view.HapticFeedbackConstants
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -91,6 +94,23 @@ class MainActivity : Activity() {
     private var quellenListe: List<String>? = null
     private var favoritenListe: List<String>? = null
 
+    private lateinit var fensterAnpassenKnopf: Button
+    private lateinit var vorschauBild: ImageView
+    private lateinit var vorschauText: TextView
+    private lateinit var vorschauFarben: LinearLayout
+    private var aktuellerReiter = 0
+    private val holtVorschau = AtomicBoolean(false)
+
+    /** Ambilight-Vorschau: jede Sekunde neu, aber nur, solange sie zu sehen ist. */
+    private val vorschauAbfrage = object : Runnable {
+        override fun run() {
+            if (aktuellerReiter == 1 && ambiMehrBox.visibility == View.VISIBLE) {
+                if (stand?.ambilight == true) vorschauHolen() else vorschauLeer(getString(R.string.vorschau_aus))
+            }
+            main.postDelayed(this, 1000)
+        }
+    }
+
     private val abfrage = object : Runnable {
         override fun run() {
             zustandHolen()
@@ -135,11 +155,13 @@ class MainActivity : Activity() {
         super.onResume()
         sichtbar = true
         main.post(abfrage)
+        main.post(vorschauAbfrage)
     }
 
     override fun onPause() {
         sichtbar = false
         main.removeCallbacks(abfrage)
+        main.removeCallbacks(vorschauAbfrage)
         super.onPause()
     }
 
@@ -314,6 +336,23 @@ class MainActivity : Activity() {
         ambiMehrBox.addView(helligkeit)
         hinweis(ambiMehrBox, "Welches Bild das Licht färbt:")
         reihe(ambiMehrBox, HandyLogik.AMBI_QUELLEN.map { (wert, name) -> merken(ambiQuelleKnoepfe, wert, knopf(name) { befehl("ambilight_source", wert) }) })
+        fensterAnpassenKnopf = knopf(getString(R.string.fenster_anpassen_an)) { befehl("window_adapt", if (stand?.fensterAnpassen == true) "off" else "on") }
+        reihe(ambiMehrBox, listOf(fensterAnpassenKnopf))
+        hinweis(ambiMehrBox, getString(R.string.fenster_anpassen_hinweis))
+
+        ueberschrift(ambiMehrBox, getString(R.string.vorschau_titel))
+        hinweis(ambiMehrBox, getString(R.string.vorschau_hinweis))
+        vorschauBild = ImageView(this).apply {
+            contentDescription = getString(R.string.vorschau_beschreibung)
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            visibility = View.GONE
+        }
+        ambiMehrBox.addView(vorschauBild, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        vorschauText = TextView(this).apply { setPadding(0, dp(6), 0, dp(2)); text = getString(R.string.vorschau_aus) }
+        ambiMehrBox.addView(vorschauText)
+        vorschauFarben = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        ambiMehrBox.addView(vorschauFarben)
 
         ueberschrift(mehr, "Schlaf-Timer")
         schlafText = TextView(this).apply { setPadding(0, dp(4), 0, dp(4)) }
@@ -400,6 +439,7 @@ class MainActivity : Activity() {
         LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { seite.addView(it) }
 
     private fun reiterZeigen(i: Int) {
+        aktuellerReiter = i
         seiten.forEachIndexed { j, s -> s.visibility = if (i == j) View.VISIBLE else View.GONE }
         reiter.forEachIndexed { j, b -> markieren(b, i == j) }
         scroll.scrollTo(0, 0)
@@ -542,6 +582,9 @@ class MainActivity : Activity() {
         wiederholenKnopf.text = if (s.wiederholen) "Wiederholen: an" else "Wiederholen: aus"
         ambiBox.visibility = if (s.an("ambilight")) View.VISIBLE else View.GONE
         ambiMehrBox.visibility = ambiBox.visibility
+        fensterAnpassenKnopf.visibility = if (s.fensterAnpassen == null) View.GONE else View.VISIBLE
+        markieren(fensterAnpassenKnopf, s.fensterAnpassen == true)
+        fensterAnpassenKnopf.text = getString(if (s.fensterAnpassen == true) R.string.fenster_anpassen_an else R.string.fenster_anpassen_aus)
         markieren(kinoKnopf, s.ambiAuto)
         kinoKnopf.text = if (s.ambiAuto) "Kino-Automatik: an" else "Kino-Automatik: aus"
         markieren(dezentAutoKnopf, s.dezentAuto)
@@ -673,6 +716,81 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun vorschauHolen() {
+        if (!prefs.eingerichtet || !holtVorschau.compareAndSet(false, true)) return
+        arbeit.execute {
+            val a = verbindung.senden("/ambilight_preview", applicationContext)
+            holtVorschau.set(false)
+            val v = if (a.ok) HandyLogik.ambiVorschau(a.text) else null
+            main.post {
+                if (isDestroyed) return@post
+                when {
+                    v != null -> vorschauZeigen(v)
+                    a.code == 404 -> vorschauLeer(getString(R.string.vorschau_alt))
+                    else -> Unit // Verbindungsproblem: zeigt schon die Zeile oben.
+                }
+            }
+        }
+    }
+
+    private fun vorschauLeer(text: String) {
+        vorschauBild.visibility = View.GONE
+        vorschauFarben.removeAllViews()
+        vorschauText.text = text
+    }
+
+    private fun vorschauZeigen(v: AmbiVorschau) {
+        if (!v.laeuft) { vorschauLeer(getString(R.string.vorschau_aus)); return }
+        val punkte = v.bild
+        if (punkte == null) {
+            vorschauBild.visibility = View.GONE
+            vorschauText.text = getString(R.string.vorschau_warte)
+        } else {
+            vorschauBild.setImageBitmap(vorschauBitmap(v, punkte))
+            vorschauBild.visibility = View.VISIBLE
+            vorschauText.text = listOfNotNull(
+                v.zustand.ifEmpty { null },
+                v.filmHelligkeit?.let { getString(R.string.vorschau_film, it, v.fensterAbdunkeln) },
+            ).joinToString(" · ")
+        }
+        vorschauFarben.removeAllViews()
+        for (z in v.zonen) {
+            val namen = z.lichter.joinToString(", ") { HandyLogik.lampenName(it) }
+            val name = if (z.seite != null) getString(R.string.vorschau_seite, namen, z.seite) else namen
+            val zeile = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(4), 0, dp(4))
+            }
+            zeile.addView(View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(if (z.farbe != null) Color.rgb((z.farbe shr 16) and 0xFF, (z.farbe shr 8) and 0xFF, z.farbe and 0xFF) else KNOPF)
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), 0x66FFFFFF)
+                }
+                // Gedämpft wie die Lampe: dunkle Farbe bei wenig Helligkeit.
+                alpha = (z.helligkeit ?: 100).coerceIn(15, 100) / 100f
+            }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(10) })
+            zeile.addView(TextView(this).apply {
+                text = if (z.farbe != null && z.helligkeit != null) getString(R.string.vorschau_farbe, name, z.helligkeit) else getString(R.string.vorschau_keine_farbe, name)
+            })
+            vorschauFarben.addView(zeile)
+        }
+    }
+
+    /** Das kleine Bild groß und kantig (ohne Weichzeichnen), das Spotlight-Fenster als Rahmen. */
+    private fun vorschauBitmap(v: AmbiVorschau, punkte: IntArray): Bitmap {
+        val klein = Bitmap.createBitmap(v.breite, v.hoehe, Bitmap.Config.ARGB_8888)
+        klein.setPixels(IntArray(punkte.size) { punkte[it] or 0xFF000000.toInt() }, 0, v.breite, 0, 0, v.breite, v.hoehe)
+        val faktor = VORSCHAU_FAKTOR
+        val gross = Bitmap.createScaledBitmap(klein, v.breite * faktor, v.hoehe * faktor, false)
+        val f = v.fenster ?: return gross
+        val bunt = if (gross.isMutable) gross else gross.copy(Bitmap.Config.ARGB_8888, true)
+        val stift = Paint().apply { style = Paint.Style.STROKE; strokeWidth = faktor / 2f; color = AKZENT }
+        Canvas(bunt).drawRect(f[0] * faktor.toFloat(), f[1] * faktor.toFloat(), f[2] * faktor.toFloat(), f[3] * faktor.toFloat(), stift)
+        return bunt
     }
 
     private fun befehl(cmd: String, wert: String? = null, danach: () -> Unit = {}) {
@@ -834,6 +952,7 @@ class MainActivity : Activity() {
         )
 
         private val REITER = listOf("Steuern", "Mehr", "Einrichtung")
+        private const val VORSCHAU_FAKTOR = 16
         private const val AKZENT = 0xFF41BDF5.toInt()
         private const val KNOPF = 0xFF4A4A50.toInt()
         private const val TEXT = 0xFFFFFFFF.toInt()
