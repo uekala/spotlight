@@ -1,6 +1,6 @@
 # Änderungen
 
-## 1.30.0
+## 1.31.0
 
 - **Spotlight auf Englisch**: Stick-App, Einrichtungs-Assistent, Einrichtungsseite, Hinweise im Fenster und Handy-App sprechen Englisch, wenn das Gerät nicht auf Deutsch eingestellt ist. Ab Android 13 lässt sich die Sprache auch nur für Spotlight wählen (Einstellungen → Apps → Spotlight → Sprache)
 - Befehle, Werte und Antworten der Steuerung bleiben gleich (`bild im bild`, `oben rechts`, Fehlergründe), Home-Assistant-Automationen laufen unverändert weiter
