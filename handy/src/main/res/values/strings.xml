@@ -1,18 +1,19 @@
 <resources>
+    <!-- Englisch ist der Standard, Deutsch steht in values-de. -->
     <string name="app_name">Spotlight</string>
-    <string name="teilen_label">An Spotlight senden</string>
-    <string name="kachel_label">Bild im Bild</string>
-    <string name="vorschau_titel">Ambilight-Vorschau</string>
-    <string name="vorschau_hinweis">Was das Ambilight gerade sieht und an die Lampen schickt. Der Rahmen zeigt das Spotlight-Fenster, es zählt nicht mit.</string>
-    <string name="vorschau_beschreibung">Bild, das das Ambilight gerade sieht</string>
-    <string name="vorschau_aus">Ambilight läuft gerade nicht. Schalte es ein, dann erscheint hier das Bild.</string>
-    <string name="vorschau_alt">Spotlight auf dem Stick ist zu alt für die Vorschau. Bitte den Stick aktualisieren.</string>
-    <string name="vorschau_warte">Warte auf das erste Bild …</string>
-    <string name="vorschau_film">Film %1$d %% hell · Fenster %2$d %% dunkler</string>
+    <string name="teilen_label">Send to Spotlight</string>
+    <string name="kachel_label">Picture in picture</string>
+    <string name="vorschau_titel">Ambilight preview</string>
+    <string name="vorschau_hinweis">What Ambilight sees right now and sends to the lamps. The frame marks the Spotlight window; it is not counted.</string>
+    <string name="vorschau_beschreibung">Picture that Ambilight sees right now</string>
+    <string name="vorschau_aus">Ambilight isn\'t running. Switch it on and the picture appears here.</string>
+    <string name="vorschau_alt">Spotlight on the TV is too old for the preview. Please update the TV.</string>
+    <string name="vorschau_warte">Waiting for the first picture …</string>
+    <string name="vorschau_film">Movie %1$d %% bright · window %2$d %% darker</string>
     <string name="vorschau_farbe">%1$s · %2$d %%</string>
-    <string name="vorschau_keine_farbe">%1$s · noch keine Farbe</string>
+    <string name="vorschau_keine_farbe">%1$s · no colour yet</string>
     <string name="vorschau_seite">%1$s (%2$s)</string>
-    <string name="fenster_anpassen_an">Fenster passt sich dem Film an: an</string>
-    <string name="fenster_anpassen_aus">Fenster passt sich dem Film an: aus</string>
-    <string name="fenster_anpassen_hinweis">In dunklen Filmszenen wird das kleine Fenster von selbst dunkler, damit es nicht blendet. Klappt, solange Ambilight läuft.</string>
+    <string name="fenster_anpassen_an">Window adapts to the movie: on</string>
+    <string name="fenster_anpassen_aus">Window adapts to the movie: off</string>
+    <string name="fenster_anpassen_hinweis">In dark movie scenes the small window dims by itself so it doesn\'t dazzle. Works while Ambilight is running.</string>
 </resources>

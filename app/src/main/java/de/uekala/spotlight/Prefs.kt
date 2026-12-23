@@ -8,6 +8,8 @@ class Prefs(context: Context) {
     private val p = context.getSharedPreferences("bildfenster", Context.MODE_PRIVATE)
 
     init {
+        // Sprache der App (Systemsprache oder in Android unter „App-Sprache“ gewählt), siehe [Sprache].
+        Sprache.waehlen(context.resources.configuration.locales[0])
         val vorher = p.all
         // Einmalig beim ersten Start mit Funktionsschaltern; bei einer bestehenden Installation bleibt alles, wie es war.
         val neu = Funktionen.umstellen(vorher)

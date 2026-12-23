@@ -1,4 +1,5 @@
 <resources>
+    <!-- Englisch ist der Standard, Deutsch steht in values-de. -->
     <string name="app_name">Spotlight</string>
-    <string name="toggle_label">Spotlight ein/aus</string>
+    <string name="toggle_label">Spotlight on/off</string>
 </resources>

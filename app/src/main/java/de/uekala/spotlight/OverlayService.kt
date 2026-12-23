@@ -14,6 +14,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.graphics.Color
@@ -201,6 +202,12 @@ class OverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** App-Sprache in Android geändert: Einrichtungsseite und Hinweise gleich in der neuen Sprache. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Sprache.waehlen(newConfig.locales[0])
+    }
+
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -224,7 +231,7 @@ class OverlayService : Service() {
         // sonst bliebe die letzte Farbe stehen und würde beim nächsten Start als „vorher“ gemerkt.
         if (prefs.ambilight) {
             prefs.ambilight = false
-            ambiGrund = jetzt() + " nach Neustart der App aus, Licht zurückgestellt"
+            ambiGrund = jetzt() + tr(" nach Neustart der App aus, Licht zurückgestellt", " off after app restart, lights restored")
             lichtZurueckstellen()
         }
     }
@@ -569,25 +576,25 @@ class OverlayService : Service() {
 
     private fun updateStarten(installieren: Boolean) {
         updateLaeuft = true
-        updateZustand = "Suche läuft"
+        updateZustand = tr("Suche läuft", "Searching")
         val installiert = version()
         Thread {
             val text = try {
                 val a = updater.neueste()
                 when {
-                    a == null -> "Im neuesten Release ist keine APK für den Stick"
-                    !Logik.neuer(installiert, a.version) -> { updateNeu = null; updateNeuerungen = ""; "Spotlight ist aktuell" }
-                    !installieren -> { updateNeu = a.version; updateNeuerungen = a.neuerungen; "Version ${a.version} ist da" }
+                    a == null -> tr("Im neuesten Release ist keine APK für den Stick", "The latest release has no APK for the TV")
+                    !Logik.neuer(installiert, a.version) -> { updateNeu = null; updateNeuerungen = ""; tr("Spotlight ist aktuell", "Spotlight is up to date") }
+                    !installieren -> { updateNeu = a.version; updateNeuerungen = a.neuerungen; tr("Version ${a.version} ist da", "Version ${a.version} is available") }
                     else -> {
                         updateNeu = a.version
                         updateNeuerungen = a.neuerungen
-                        main.post { updateZustand = "Lädt ${a.version}" }
+                        main.post { updateZustand = tr("Lädt ${a.version}", "Downloading ${a.version}") }
                         prefs.updateMeldung = ""
                         val apk = updater.laden(a)
                         // Das Update beendet die App gleich: Anmeldungen vorher sichern.
                         CookieManager.getInstance().flush()
                         updater.installieren(apk)
-                        "Version ${a.version} an Android übergeben"
+                        tr("Version ${a.version} an Android übergeben", "Version ${a.version} handed to Android")
                     }
                 }
             } catch (e: Exception) {
@@ -880,14 +887,14 @@ class OverlayService : Service() {
         val kamera = Logik.kamera(ziel)
         if (Logik.tailscaleAdresse(ziel)) tailscaleAnstossen()
         if (kamera != null && !prefs.an(Funktionen.HOME_ASSISTANT)) {
-            prefs.letzterFehler = jetzt() + " Kamera: Funktion Home Assistant ist aus"
-            webView?.loadDataWithBaseURL(null, Logik.hinweisSeite("Für Kameras unter Funktionen „Home Assistant“ einschalten."), "text/html", "utf-8", null)
+            prefs.letzterFehler = jetzt() + tr(" Kamera: Funktion Home Assistant ist aus", " Camera: feature Home Assistant is off")
+            webView?.loadDataWithBaseURL(null, Logik.hinweisSeite(tr("Für Kameras unter Funktionen „Home Assistant“ einschalten.", "For cameras, turn on “Home Assistant” under Features.")), "text/html", "utf-8", null)
             return
         } else if (kamera != null) {
             // Livebild aus Home Assistant; das Token geht nur im Kopf dieser einen Anfrage mit.
             if (prefs.haAdresse.isBlank() || prefs.haToken.isBlank()) {
-                prefs.letzterFehler = jetzt() + " Kamera: Adresse und Token von Home Assistant fehlen (unter Ambilight eintragen)"
-                webView?.loadDataWithBaseURL(null, Logik.hinweisSeite("Für Kameras unter Ambilight Adresse und Token von Home Assistant eintragen."), "text/html", "utf-8", null)
+                prefs.letzterFehler = jetzt() + tr(" Kamera: Adresse und Token von Home Assistant fehlen (unter Ambilight eintragen)", " Camera: Home Assistant address and token missing (enter them under Ambilight)")
+                webView?.loadDataWithBaseURL(null, Logik.hinweisSeite(tr("Für Kameras unter Ambilight Adresse und Token von Home Assistant eintragen.", "For cameras, enter the Home Assistant address and token under Ambilight.")), "text/html", "utf-8", null)
                 return
             }
             webView?.loadUrl(Logik.kameraAdresse(prefs.haAdresse, kamera), mapOf("Authorization" to "Bearer ${prefs.haToken}"))
@@ -1059,7 +1066,7 @@ class OverlayService : Service() {
 
     /** Wann der Schlaf-Timer abläuft (Millisekunden), 0 = keiner. */
     private var schlafUm = 0L
-    private val schlafWarnung = Runnable { hinweis("Spotlight schaltet in 1 Minute ab", 30) }
+    private val schlafWarnung = Runnable { hinweis(tr("Spotlight schaltet in 1 Minute ab", "Spotlight switches off in 1 minute"), 30) }
 
     /** Schlaf-Timer um: Ambilight aus (Licht zurück), Fenster aus und Home Assistant Bescheid geben. */
     private val schlafen = Runnable {
@@ -1091,7 +1098,7 @@ class OverlayService : Service() {
     private fun spaeterNeuVersuchen(grund: String) {
         prefs.zaehlen("ladefehler")
         // Häufigster Grund bei Jellyfin über Tailscale: die Tailscale-App auf dem Stick ist aus.
-        val hinweis = if (Logik.tailscaleAdresse(geladeneUrl) && !vpnAktiv()) " – Tailscale auf dem Stick ist aus" else ""
+        val hinweis = if (Logik.tailscaleAdresse(geladeneUrl) && !vpnAktiv()) tr(" – Tailscale auf dem Stick ist aus", " – Tailscale on the TV is off") else ""
         prefs.letzterFehler = jetzt() + " " + grund + hinweis
         // Nur beim ersten Fehlschlag melden, nicht bei jedem Neuversuch.
         if (!ladefehler) haEreignis("spotlight_load_error", "{\"error\":${Logik.json(grund + hinweis)},\"url\":${Logik.json(geladeneUrl ?: "")}}")
@@ -1105,7 +1112,7 @@ class OverlayService : Service() {
      * antwortet, was zu tun ist (Tailscale aus?) und dass Spotlight es weiter versucht.
      */
     private fun fehlerZeigen(view: WebView, rechner: String, grund: String) {
-        val hinweis = if (Logik.tailscaleAdresse(geladeneUrl) && !vpnAktiv()) "Tailscale auf dem Stick ist aus" else ""
+        val hinweis = if (Logik.tailscaleAdresse(geladeneUrl) && !vpnAktiv()) tr("Tailscale auf dem Stick ist aus", "Tailscale on the TV is off") else ""
         view.loadDataWithBaseURL(null, Logik.fehlerSeite(rechner, grund, hinweis, (NEUVERSUCH_MS / 1000).toInt()), "text/html", "utf-8", null)
     }
 
@@ -1248,7 +1255,7 @@ class OverlayService : Service() {
         } catch (e: RuntimeException) {
             Log.w(TAG, "Ambilight: Rückfrage nicht startbar", e)
             ambiAngefragtUm = 0
-            ambiGrund = jetzt() + " Rückfrage nicht startbar"
+            ambiGrund = jetzt() + tr(" Rückfrage nicht startbar", " permission prompt could not start")
             "ambilight: rückfrage nicht startbar"
         }
     }
@@ -1289,7 +1296,7 @@ class OverlayService : Service() {
                         if (ambilight === alt) {
                             ambilight = null
                             prefs.ambilight = false
-                            ambiGrund = jetzt() + " Android hat das Mitlesen beendet"
+                            ambiGrund = jetzt() + tr(" Android hat das Mitlesen beendet", " Android stopped the screen capture")
                             startForegroundCompat()
                         }
                     }
@@ -1300,7 +1307,7 @@ class OverlayService : Service() {
             ambiGrund = null
         } catch (e: RuntimeException) {
             Log.e(TAG, "Ambilight lässt sich nicht starten", e)
-            ambiGrund = jetzt() + " Start fehlgeschlagen: " + (e.message ?: e.javaClass.simpleName)
+            ambiGrund = jetzt() + tr(" Start fehlgeschlagen: ", " start failed: ") + (e.message ?: e.javaClass.simpleName)
             prefs.ambilight = false
             ambiBeenden()
             startForegroundCompat()
@@ -1510,10 +1517,10 @@ class OverlayService : Service() {
         return "${a.bilder} / ${a.schwarzeBilder} / $alter"
     }
 
-    private fun ambiZustand(): String = ambilight?.zustand ?: when {
-        ambiAngefragtUm != 0L -> "wartet auf Erlaubnis am Fernseher"
-        prefs.ambilight -> "startet"
-        else -> "aus"
+    private fun ambiZustand(): String = ambilight?.zustand?.let { Sprache.ambi(it) } ?: when {
+        ambiAngefragtUm != 0L -> tr("wartet auf Erlaubnis am Fernseher", "waiting for permission on the TV")
+        prefs.ambilight -> tr("startet", "starting")
+        else -> tr("aus", "off")
     }
 
     /** Was man für die Fehlersuche auf einem neuen Gerät wissen will. */
@@ -1527,31 +1534,31 @@ class OverlayService : Service() {
         return listOf(
             Messwert("version", "Spotlight", version()),
             Messwert("android", "Android", Build.VERSION.RELEASE),
-            Messwert("sdk", "Android-Stufe (API)", Build.VERSION.SDK_INT),
-            Messwert("device", "Gerät", "${Build.MANUFACTURER} ${Build.MODEL}"),
-            Messwert("screen", "Bildschirm", "$b x $h"),
-            Messwert("ram_total_mb", "Arbeitsspeicher gesamt (MB)", speicher.totalMem / mb),
-            Messwert("ram_free_mb", "Arbeitsspeicher frei (MB)", speicher.availMem / mb),
-            Messwert("ram_low", "Android meldet Speichermangel", speicher.lowMemory),
-            Messwert("webview", "Browser-Baustein", browser),
-            Messwert("overlay", "Darf über anderen Apps zeigen", Settings.canDrawOverlays(this)),
-            Messwert("vpn", "VPN aktiv (z. B. Tailscale)", vpnAktiv()),
-            Messwert("visible", "Fenster zu sehen", angezeigt),
-            Messwert("usage_access", "Darf sehen, welche App vorne läuft", nutzungErlaubt()),
-            Messwert("foreground_app", "App vorne", vorneApp),
-            Messwert("subtle", "Fenster gerade dezent", angezeigt && istDezent()),
-            Messwert("inactivity_off_min", "Schaltet aus ohne Tastendruck nach (Minuten)", abschaltungMinuten()),
-            Messwert("uptime_s", "Dienst läuft seit (Sekunden)", (SystemClock.elapsedRealtime() - gestartetUm) / 1000),
-            Messwert("starts", "Dienst gestartet", prefs.zaehler("starts")),
-            Messwert("restarts", "Dienst unerwartet neu gestartet", prefs.zaehler("neustarts")),
-            Messwert("page_restarts", "Webseiten-Prozess neu aufgebaut", prefs.zaehler("webseite_neu")),
-            Messwert("load_errors", "Ladefehler", prefs.zaehler("ladefehler")),
-            Messwert("last_error", "Letzter Ladefehler", prefs.letzterFehler.ifEmpty { null }),
+            Messwert("sdk", tr("Android-Stufe (API)", "Android API level"), Build.VERSION.SDK_INT),
+            Messwert("device", tr("Gerät", "Device"), "${Build.MANUFACTURER} ${Build.MODEL}"),
+            Messwert("screen", tr("Bildschirm", "Screen"), "$b x $h"),
+            Messwert("ram_total_mb", tr("Arbeitsspeicher gesamt (MB)", "Memory total (MB)"), speicher.totalMem / mb),
+            Messwert("ram_free_mb", tr("Arbeitsspeicher frei (MB)", "Memory free (MB)"), speicher.availMem / mb),
+            Messwert("ram_low", tr("Android meldet Speichermangel", "Android reports low memory"), speicher.lowMemory),
+            Messwert("webview", tr("Browser-Baustein", "Browser component"), browser),
+            Messwert("overlay", tr("Darf über anderen Apps zeigen", "May draw over other apps"), Settings.canDrawOverlays(this)),
+            Messwert("vpn", tr("VPN aktiv (z. B. Tailscale)", "VPN active (e.g. Tailscale)"), vpnAktiv()),
+            Messwert("visible", tr("Fenster zu sehen", "Window visible"), angezeigt),
+            Messwert("usage_access", tr("Darf sehen, welche App vorne läuft", "May see which app is in front"), nutzungErlaubt()),
+            Messwert("foreground_app", tr("App vorne", "App in front"), vorneApp),
+            Messwert("subtle", tr("Fenster gerade dezent", "Window currently subtle"), angezeigt && istDezent()),
+            Messwert("inactivity_off_min", tr("Schaltet aus ohne Tastendruck nach (Minuten)", "Switches off without key press after (minutes)"), abschaltungMinuten()),
+            Messwert("uptime_s", tr("Dienst läuft seit (Sekunden)", "Service running for (seconds)"), (SystemClock.elapsedRealtime() - gestartetUm) / 1000),
+            Messwert("starts", tr("Dienst gestartet", "Service started"), prefs.zaehler("starts")),
+            Messwert("restarts", tr("Dienst unerwartet neu gestartet", "Service restarted unexpectedly"), prefs.zaehler("neustarts")),
+            Messwert("page_restarts", tr("Webseiten-Prozess neu aufgebaut", "Web page process rebuilt"), prefs.zaehler("webseite_neu")),
+            Messwert("load_errors", tr("Ladefehler", "Load errors"), prefs.zaehler("ladefehler")),
+            Messwert("last_error", tr("Letzter Ladefehler", "Last load error"), prefs.letzterFehler.ifEmpty { null }),
             Messwert("ambilight", "Ambilight", ambiZustand()),
-            Messwert("ambilight_sent", "Ambilight: Farben gesendet", ambilight?.gesendet ?: 0),
-            Messwert("ambilight_frames", "Ambilight: Bilder ausgewertet / davon schwarz / letztes vor (s)", ambiBilder()),
-            Messwert("ambilight_response_ms", "Ambilight: Antwortzeit von Home Assistant (ms)", ambilight?.antwortMs),
-            Messwert("ambilight_error", "Ambilight: letzter Fehler", ambiGrund ?: ambilight?.fehler),
+            Messwert("ambilight_sent", tr("Ambilight: Farben gesendet", "Ambilight: colours sent"), ambilight?.gesendet ?: 0),
+            Messwert("ambilight_frames", tr("Ambilight: Bilder ausgewertet / davon schwarz / letztes vor (s)", "Ambilight: frames analysed / of them black / last (s ago)"), ambiBilder()),
+            Messwert("ambilight_response_ms", tr("Ambilight: Antwortzeit von Home Assistant (ms)", "Ambilight: Home Assistant response time (ms)"), ambilight?.antwortMs),
+            Messwert("ambilight_error", tr("Ambilight: letzter Fehler", "Ambilight: last error"), ambiGrund ?: ambilight?.fehler),
         )
     }
 
@@ -1669,8 +1676,8 @@ class OverlayService : Service() {
         nm.deleteNotificationChannel(ALTER_KANAL)
         val n = Notification.Builder(this, KANAL)
             .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle("Spotlight aktiv")
-            .setContentText("Steuerung über Port ${prefs.port}")
+            .setContentTitle(tr("Spotlight aktiv", "Spotlight active"))
+            .setContentText(tr("Steuerung über Port ${prefs.port}", "Control on port ${prefs.port}"))
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= 34) {

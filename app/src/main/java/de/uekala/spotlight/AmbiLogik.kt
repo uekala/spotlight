@@ -389,10 +389,10 @@ object AmbiLogik {
 
     /** Kurzer Grund für eine Antwort von Home Assistant, die nicht geklappt hat. */
     fun fehlertext(code: Int): String = when (code) {
-        401, 403 -> "Home Assistant lehnt das Token ab"
-        404 -> "Home Assistant kennt den Dienst nicht – Adresse prüfen"
-        400 -> "Home Assistant lehnt die Anfrage ab – Licht prüfen"
-        else -> "Home Assistant antwortet mit $code"
+        401, 403 -> tr("Home Assistant lehnt das Token ab", "Home Assistant rejects the token")
+        404 -> tr("Home Assistant kennt den Dienst nicht – Adresse prüfen", "Home Assistant doesn't know the service – check the address")
+        400 -> tr("Home Assistant lehnt die Anfrage ab – Licht prüfen", "Home Assistant rejects the request – check the light")
+        else -> tr("Home Assistant antwortet mit $code", "Home Assistant answers with $code")
     }
 
     private fun liste(werte: List<String>) = werte.joinToString(",", "[", "]") { Logik.json(it) }
