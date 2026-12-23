@@ -50,6 +50,8 @@ data class DezentStand(
     val erlaubt: Boolean = false,
     /** Ambilight von selbst an, solange eine dieser Apps vorne läuft (Kino). */
     val ambiAuto: Boolean = false,
+    /** Fenster in dunklen Filmszenen dunkler (über das Ambilight-Bild). */
+    val fensterAnpassen: Boolean = true,
 )
 
 /** Abschnitt „Updates“. Das GitHub-Token steht nie darin. */
@@ -262,7 +264,7 @@ $geheim<input type="hidden" name="aktion" value="speichern">
 <div><label for="dezent_abdunkeln">Abdunkeln in %</label><input id="dezent_abdunkeln" name="dezent_abdunkeln" type="number" min="0" max="90" value="${e.dezent.abdunkeln}"></div>
 </div>
 <label class="haken"><input type="checkbox" name="dezent_auto"${if (e.dezent.auto) " checked" else ""}> Von selbst dezent, solange eine dieser Apps läuft</label>
-${if (!an(Funktionen.AMBILIGHT)) "" else "<input type=\"hidden\" name=\"ambi_auto_feld\" value=\"1\"><label class=\"haken\"><input type=\"checkbox\" name=\"ambi_auto\"${if (e.dezent.ambiAuto) " checked" else ""}> Kino: Ambilight von selbst an, solange eine dieser Apps läuft, danach Licht zurück</label>\n"}<input id="dezent_apps" name="dezent_apps" value="${h(e.dezent.apps)}" aria-label="Apps für dezent (Paketnamen)" placeholder="${Logik.STANDARD_DEZENT_APPS}" autocapitalize="off" spellcheck="false">
+${if (!an(Funktionen.AMBILIGHT)) "" else "<input type=\"hidden\" name=\"ambi_auto_feld\" value=\"1\"><label class=\"haken\"><input type=\"checkbox\" name=\"ambi_auto\"${if (e.dezent.ambiAuto) " checked" else ""}> Kino: Ambilight von selbst an, solange eine dieser Apps läuft, danach Licht zurück</label>\n<label class=\"haken\"><input type=\"checkbox\" name=\"fenster_anpassen\"${if (e.dezent.fensterAnpassen) " checked" else ""}> Fenster passt sich dem Film an: in dunklen Szenen dunkler (solange Ambilight läuft)</label>\n"}<input id="dezent_apps" name="dezent_apps" value="${h(e.dezent.apps)}" aria-label="Apps für dezent (Paketnamen)" placeholder="${Logik.STANDARD_DEZENT_APPS}" autocapitalize="off" spellcheck="false">
 <p class="klein">Paketnamen mit Komma getrennt, z. B. <code>org.jellyfin.androidtv</code> (Jellyfin). Gerade vorne: <b>${h(e.dezent.vorne ?: "unbekannt")}</b>.${if (e.dezent.erlaubt) "" else " Damit Spotlight das sehen darf, einmal am PC <code>adb shell appops set de.uekala.bildfenster GET_USAGE_STATS allow</code> ausführen."} Abdunkeln hilft bei hellen Seiten mehr als Deckkraft: Eine weiße Seite bleibt sonst auch halb durchsichtig ein heller Fleck. <code>/peek</code> zeigt das Fenster 10 Sekunden normal, eine neue Adresse oder Quelle ebenso.</p>
 <label class="haken"><input type="checkbox" name="autostart"${if (e.autostart) " checked" else ""}> Nach dem Einschalten automatisch starten</label>
 <label for="start_modus">Beim Einschalten zeigen</label>

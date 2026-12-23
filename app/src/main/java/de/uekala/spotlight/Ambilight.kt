@@ -43,6 +43,8 @@ class Ambilight(
     bildB: Int,
     bildH: Int,
     private val auswahl: (w: Int, h: Int) -> Auswahl,
+    /** Wo im Bild das Spotlight-Fenster liegt (zählt nicht zur Film-Helligkeit); null = nirgends. */
+    private val fenster: (w: Int, h: Int) -> Bereich? = { _, _ -> null },
     private val beiEnde: (Ambilight) -> Unit,
 ) {
     val breite = BREITE
@@ -86,6 +88,13 @@ class Ambilight(
     @Volatile var vorschau: IntArray? = null
         private set
     val vorschauBreite get() = (breite + VORSCHAU_BLOCK - 1) / VORSCHAU_BLOCK
+
+    /** Wie hell der Film gerade ist (0 bis 100, geglättet); null = unbekannt. */
+    @Volatile var filmHelligkeit: Int? = null
+        private set
+
+    /** Je Zone die zuletzt erkannte Farbe (für die Vorschau in der Handy-App). */
+    fun zonenFarben(): List<Lichtfarbe?> = letzte.toList()
 
     /** Wie lange Home Assistant zuletzt für eine Farbe gebraucht hat (Millisekunden). */
     @Volatile var antwortMs: Long? = null
@@ -194,6 +203,9 @@ class Ambilight(
         bilder++
         letztesBildUm = SystemClock.elapsedRealtime()
         vorschau = AmbiLogik.vorschau(pixel, breite, hoehe, VORSCHAU_BLOCK)
+        val hell = AmbiLogik.filmHelligkeit(pixel, breite, hoehe, fenster(breite, hoehe))
+        // Geglättet, damit ein einzelner Blitz das Fenster nicht gleich aufhellt.
+        filmHelligkeit = hell?.let { neu -> filmHelligkeit?.let { (it * 2 + neu + 1) / 3 } ?: neu }
         val teil = auswahl(breite, hoehe)
         val gewaehlt = stil()
         val grenze = maxHelligkeit()
