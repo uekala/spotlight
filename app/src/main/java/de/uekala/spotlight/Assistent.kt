@@ -27,12 +27,13 @@ object Assistent {
     /** Vorlagen für die erste Quelle. [adresseFehlt]: Die Adresse muss man noch anpassen. */
     data class Vorlage(val name: String, val url: String, val adresseFehlt: Boolean)
 
-    val VORLAGEN = listOf(
-        Vorlage("YouTube", "https://m.youtube.com", false),
-        Vorlage("Home Assistant", "http://homeassistant.local:8123", false),
-        Vorlage("Jellyfin", "http://192.168.178.10:8096", true),
-        Vorlage("Eigene Seite", "https://", true),
-    )
+    val VORLAGEN: List<Vorlage>
+        get() = listOf(
+            Vorlage("YouTube", "https://m.youtube.com", false),
+            Vorlage("Home Assistant", "http://homeassistant.local:8123", false),
+            Vorlage("Jellyfin", "http://192.168.178.10:8096", true),
+            Vorlage(tr("Eigene Seite", "Own page"), "https://", true),
+        )
 
     fun zeile(v: Vorlage) = "${v.name} = ${v.url}"
 

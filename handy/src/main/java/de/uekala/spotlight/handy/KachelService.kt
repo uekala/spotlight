@@ -22,7 +22,7 @@ class KachelService : TileService() {
         super.onClick()
         val prefs = HandyPrefs(this)
         if (!prefs.eingerichtet) {
-            zeigen(Tile.STATE_UNAVAILABLE, "Erst in der App einrichten")
+            zeigen(Tile.STATE_UNAVAILABLE, tr("Erst in der App einrichten", "Set up in the app first"))
             return
         }
         val ziel = HandyLogik.kachelZiel(stand)
@@ -32,7 +32,7 @@ class KachelService : TileService() {
             val v = Verbindung(prefs)
             val a = v.senden(HandyLogik.befehl("mode", ziel), applicationContext)
             if (!a.ok) {
-                zeigen(Tile.STATE_UNAVAILABLE, if (a.code == 0) "nicht erreichbar" else "Fehler")
+                zeigen(Tile.STATE_UNAVAILABLE, if (a.code == 0) tr("nicht erreichbar", "not reachable") else tr("Fehler", "Error"))
                 return@execute
             }
             holen(v)
@@ -42,7 +42,7 @@ class KachelService : TileService() {
     private fun aktualisieren() {
         val prefs = HandyPrefs(this)
         if (!prefs.eingerichtet) {
-            zeigen(Tile.STATE_UNAVAILABLE, "Erst in der App einrichten")
+            zeigen(Tile.STATE_UNAVAILABLE, tr("Erst in der App einrichten", "Set up in the app first"))
             return
         }
         arbeit.execute { holen(Verbindung(prefs)) }
@@ -53,9 +53,9 @@ class KachelService : TileService() {
         val s = if (a.ok) HandyLogik.stand(a.text) else null
         stand = s
         when {
-            s == null -> zeigen(Tile.STATE_UNAVAILABLE, "nicht erreichbar")
+            s == null -> zeigen(Tile.STATE_UNAVAILABLE, tr("nicht erreichbar", "not reachable"))
             HandyLogik.kachelAn(s) -> zeigen(Tile.STATE_ACTIVE, s.quelle.ifEmpty { "an" })
-            else -> zeigen(Tile.STATE_INACTIVE, if (s.modus == HandyLogik.VOLLBILD) "Vollbild" else "aus")
+            else -> zeigen(Tile.STATE_INACTIVE, if (s.modus == HandyLogik.VOLLBILD) tr("Vollbild", "Full screen") else tr("aus", "off"))
         }
     }
 

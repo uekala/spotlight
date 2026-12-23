@@ -112,12 +112,12 @@ class Updater(private val context: Context, private val token: () -> String) {
                 @Suppress("DEPRECATION")
                 val frage = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 frage.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                Prefs(context).updateMeldung = "Bitte am Fernseher bestätigen"
+                Prefs(context).updateMeldung = tr("Bitte am Fernseher bestätigen", "Please confirm on the TV")
                 context.startActivity(frage)
                 return
             }
             val text = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-            Prefs(context).updateMeldung = if (status == PackageInstaller.STATUS_SUCCESS) "Installiert" else "Installation abgebrochen" + (text?.let { ": $it" } ?: "")
+            Prefs(context).updateMeldung = if (status == PackageInstaller.STATUS_SUCCESS) tr("Installiert", "Installed") else tr("Installation abgebrochen", "Installation cancelled") + (text?.let { ": $it" } ?: "")
         }
     }
 

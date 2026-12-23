@@ -23,7 +23,7 @@ class VerknuepfungActivity : Activity() {
                 val (cmd, wert) = befehl
                 Thread {
                     val a = Verbindung(prefs).senden(HandyLogik.befehl(cmd, wert), app)
-                    val meldung = a.problem() ?: "Spotlight: erledigt."
+                    val meldung = a.problem() ?: tr("Spotlight: erledigt.", "Spotlight: done.")
                     android.os.Handler(app.mainLooper).post { Toast.makeText(app, meldung, Toast.LENGTH_SHORT).show() }
                 }.start()
             }

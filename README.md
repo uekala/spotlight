@@ -6,6 +6,8 @@
 
 <p align="center"><b>Bild im Bild für den Beamer – und das Licht im Raum spielt mit.</b></p>
 
+<p align="center">Deutsch · <a href="README.en.md">English</a></p>
+
 ![Beamerbild mit kleinem Fenster oben rechts, die Deckenlampe leuchtet in der Farbe des Bildes, daneben die Handy-App](docs/bilder/so-sieht-es-aus.png)
 
 Spotlight ist eine App für Google TV, Android TV und Fire TV. Die TV-App läuft wie gewohnt im großen Bild,
@@ -14,6 +16,10 @@ Auf Wunsch färbt Spotlight dabei die Lampen im Raum passend zum Bild (Ambilight
 vom Handy: mit der eigenen Fernbedienungs-App, im Browser oder aus Home Assistant.
 
 Gedacht für Beamer mit eigenem System (etwa mit VIDAA, Tizen oder webOS): Der Stick hängt am HDMI-Eingang.
+
+Die App spricht Deutsch, wenn der Stick auf Deutsch eingestellt ist, sonst Englisch. Ab Android 13 lässt sich die
+Sprache auch nur für Spotlight wählen (Einstellungen → Apps → Spotlight → Sprache). Befehle und Werte der Steuerung
+bleiben in jeder Sprache gleich.
 
 _Die Paket-ID `de.uekala.bildfenster` stammt aus der Anfangszeit der App und bleibt, damit Updates ohne Neuinstallation gehen._
 

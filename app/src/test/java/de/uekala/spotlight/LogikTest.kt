@@ -231,7 +231,7 @@ class LogikTest {
         assertFalse(seite.contains("</textarea><script"))
         assertTrue(seite.contains("Küche &lt;b&gt;"))
         assertTrue(seite.contains("value=\"ge&quot;heim\""))
-        assertTrue(seite.contains("<option selected>unten links</option>"))
+        assertTrue(seite.contains("<option value=\"unten links\" selected>unten links</option>"))
         assertTrue(seite.contains("name=\"autostart\" checked"))
         assertTrue(seite.contains("zu sehen"))
         assertTrue(seite.contains("Gespeichert."))

@@ -40,6 +40,6 @@ object Installieren {
         try {
             context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) { }
-        return "„$name“ liegt in Downloads. Antippen und installieren."
+        return tr("„$name“ liegt in Downloads. Antippen und installieren.", "“$name” is in Downloads. Tap it to install.")
     }
 }

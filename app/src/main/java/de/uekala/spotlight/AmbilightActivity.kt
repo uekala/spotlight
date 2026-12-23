@@ -21,7 +21,7 @@ class AmbilightActivity : Activity() {
             startActivityForResult(mpm.createScreenCaptureIntent(), ANFRAGE)
         } catch (e: ActivityNotFoundException) {
             Log.w("Spotlight", "Gerät kann den Bildschirm nicht freigeben", e)
-            OverlayService.senden(this, OverlayService.ACTION_AMBI_ABGELEHNT, "Gerät erlaubt kein Mitlesen des Bildes")
+            OverlayService.senden(this, OverlayService.ACTION_AMBI_ABGELEHNT, tr("Gerät erlaubt kein Mitlesen des Bildes", "Device does not allow screen capture"))
             finish()
         }
     }
@@ -37,7 +37,7 @@ class AmbilightActivity : Activity() {
                 .putExtra(OverlayService.EXTRA_DATEN, data)
             startForegroundService(i)
         } else {
-            OverlayService.senden(this, OverlayService.ACTION_AMBI_ABGELEHNT, "Mitlesen des Bildes nicht erlaubt")
+            OverlayService.senden(this, OverlayService.ACTION_AMBI_ABGELEHNT, tr("Mitlesen des Bildes nicht erlaubt", "Screen capture not allowed"))
         }
         finish()
     }

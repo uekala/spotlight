@@ -108,7 +108,7 @@ class MainActivity : Activity() {
             // Schon verbunden, kein Suchen nötig.
         } else if (!prefs.eingerichtet) {
             // Erster Start: gleich die Einrichtung zeigen und den Stick im WLAN suchen.
-            zustand.text = "Noch nicht eingerichtet. Ich suche den Stick im WLAN …"
+            zustand.text = tr("Noch nicht eingerichtet. Ich suche den Stick im WLAN …", "Not set up yet. Looking for the TV on Wi-Fi …")
             reiterZeigen(REITER.size - 1)
             suchen(zuHauseFeld, unterwegsFeld, tokenFeld)
         }
@@ -126,7 +126,7 @@ class MainActivity : Activity() {
         zuHauseFeld.setText(adresse)
         tokenFeld.setText(token)
         speichern(zuHauseFeld, unterwegsFeld, tokenFeld)
-        kurz("Mit Spotlight unter $adresse verbunden.")
+        kurz(tr("Mit Spotlight unter $adresse verbunden.", "Connected to Spotlight at $adresse."))
         reiterZeigen(0)
         return true
     }
@@ -171,7 +171,7 @@ class MainActivity : Activity() {
             })
         })
         zustand = TextView(this).apply {
-            text = "Verbinde …"
+            text = tr("Verbinde …", "Connecting …")
             setPadding(0, dp(4), 0, dp(8))
         }
         kopf.addView(zustand)
@@ -189,76 +189,76 @@ class MainActivity : Activity() {
         val einrichtung = seite(seitenHalter)
 
         // ---------- Steuern ----------
-        ueberschrift(steuern, "Fenster")
+        ueberschrift(steuern, tr("Fenster", "Window"))
         reihe(steuern, listOf(
-            merken(modusKnoepfe, HandyLogik.BILD_IM_BILD, knopf("Bild im Bild") { befehl("mode", HandyLogik.BILD_IM_BILD) }),
-            merken(modusKnoepfe, HandyLogik.DEZENT, knopf("Dezent") { befehl("mode", HandyLogik.DEZENT) }),
+            merken(modusKnoepfe, HandyLogik.BILD_IM_BILD, knopf(tr("Bild im Bild", "Picture in picture")) { befehl("mode", HandyLogik.BILD_IM_BILD) }),
+            merken(modusKnoepfe, HandyLogik.DEZENT, knopf(tr("Dezent", "Subtle")) { befehl("mode", HandyLogik.DEZENT) }),
         ))
         reihe(steuern, listOf(
-            merken(modusKnoepfe, HandyLogik.VOLLBILD, knopf("Vollbild") { befehl("mode", HandyLogik.VOLLBILD) }),
-            merken(modusKnoepfe, HandyLogik.AUS, knopf("Aus") { befehl("mode", HandyLogik.AUS) }),
-            knopf("Kurz zeigen") { befehl("peek") },
+            merken(modusKnoepfe, HandyLogik.VOLLBILD, knopf(tr("Vollbild", "Full screen")) { befehl("mode", HandyLogik.VOLLBILD) }),
+            merken(modusKnoepfe, HandyLogik.AUS, knopf(tr("Aus", "Off")) { befehl("mode", HandyLogik.AUS) }),
+            knopf(tr("Kurz zeigen", "Peek")) { befehl("peek") },
         ))
-        wiederholenKnopf = knopf("Wiederholen") { befehl("repeat", if (stand?.wiederholen == true) "off" else "on") }
-        reihe(steuern, listOf(knopf("Neu laden") { befehl("reload") }, wiederholenKnopf))
+        wiederholenKnopf = knopf(tr("Wiederholen", "Repeat")) { befehl("repeat", if (stand?.wiederholen == true) "off" else "on") }
+        reihe(steuern, listOf(knopf(tr("Neu laden", "Reload")) { befehl("reload") }, wiederholenKnopf))
 
-        ueberschrift(steuern, "Quelle")
+        ueberschrift(steuern, tr("Quelle", "Source"))
         quellenReihe = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         steuern.addView(quellenReihe)
-        hinweis(steuern, "Lange drücken: die Seite, die gerade im Fenster ist, fest als diese Quelle merken.")
+        hinweis(steuern, tr("Lange drücken: die Seite, die gerade im Fenster ist, fest als diese Quelle merken.", "Long press: save the page currently in the window as this source."))
 
         ambiBox = box(steuern)
         ueberschrift(ambiBox, "Ambilight")
-        ambiAn = merken(ambiKnoepfe, true, knopf("An") { befehl("ambilight", "on") })
-        ambiAus = merken(ambiKnoepfe, false, knopf("Aus") { befehl("ambilight", "off") })
+        ambiAn = merken(ambiKnoepfe, true, knopf(tr("An", "On")) { befehl("ambilight", "on") })
+        ambiAus = merken(ambiKnoepfe, false, knopf(tr("Aus", "Off")) { befehl("ambilight", "off") })
         reihe(ambiBox, listOf(ambiAn, ambiAus))
-        kinoKnopf = knopf("Kino-Automatik") { befehl("ambilight_auto", if (stand?.ambiAuto == true) "off" else "on") }
+        kinoKnopf = knopf(tr("Kino-Automatik", "Cinema automation")) { befehl("ambilight_auto", if (stand?.ambiAuto == true) "off" else "on") }
         reihe(ambiBox, listOf(kinoKnopf))
-        hinweis(ambiBox, "Kino-Automatik: Ambilight startet von selbst, sobald Jellyfin läuft, und geht danach wieder aus.")
+        hinweis(ambiBox, tr("Kino-Automatik: Ambilight startet von selbst, sobald Jellyfin läuft, und geht danach wieder aus.", "Cinema automation: Ambilight starts by itself as soon as Jellyfin runs, and stops again afterwards."))
 
-        ueberschrift(steuern, "Fernbedienung fürs Fenster")
+        ueberschrift(steuern, tr("Fernbedienung fürs Fenster", "Remote for the window"))
         val leer = { View(this) }
         // Knöpfe, die nur ein Zeichen zeigen, bekommen für die Sprachausgabe einen Namen.
-        reihe(steuern, listOf(leer(), knopf("▲", "Nach oben") { taste("hoch") }, leer()))
-        reihe(steuern, listOf(knopf("◀", "Nach links") { taste("links") }, knopf("OK") { taste("ok") }, knopf("▶", "Nach rechts") { taste("rechts") }))
-        reihe(steuern, listOf(knopf("↩ Zurück", "Zurück") { taste("zurück") }, knopf("▼", "Nach unten") { taste("runter") }, knopf("⌫", "Zeichen löschen") { taste("löschen") }))
+        reihe(steuern, listOf(leer(), knopf("▲", tr("Nach oben", "Up")) { taste("hoch") }, leer()))
+        reihe(steuern, listOf(knopf("◀", tr("Nach links", "Left")) { taste("links") }, knopf("OK") { taste("ok") }, knopf("▶", tr("Nach rechts", "Right")) { taste("rechts") }))
+        reihe(steuern, listOf(knopf(tr("↩ Zurück", "↩ Back"), tr("Zurück", "Back")) { taste("zurück") }, knopf("▼", tr("Nach unten", "Down")) { taste("runter") }, knopf("⌫", tr("Zeichen löschen", "Delete character")) { taste("löschen") }))
         val tippFeld = EditText(this).apply {
-            hint = "Text ins Fenster tippen, z. B. Benutzername"
+            hint = tr("Text ins Fenster tippen, z. B. Benutzername", "Type text into the window, e.g. user name")
             setSingleLine()
             imeOptions = EditorInfo.IME_ACTION_SEND
             setOnEditorActionListener { _, _, _ -> tippen(this); true }
         }
         steuern.addView(tippFeld)
-        reihe(steuern, listOf(knopf("Tippen") { tippen(tippFeld) }))
-        hinweis(steuern, "Am besten im Vollbild: mit den Pfeilen ins Feld, Text tippen, mit OK bestätigen.")
+        reihe(steuern, listOf(knopf(tr("Tippen", "Type")) { tippen(tippFeld) }))
+        hinweis(steuern, tr("Am besten im Vollbild: mit den Pfeilen ins Feld, Text tippen, mit OK bestätigen.", "Best in full screen: move into the field with the arrows, type text, confirm with OK."))
 
-        ueberschrift(steuern, "Video im Fenster")
+        ueberschrift(steuern, tr("Video im Fenster", "Video in the window"))
         reihe(steuern, HandyLogik.VIDEO.map { (wert, zeichen) -> knopf(zeichen, VORLESEN[wert]) { befehl("video", wert) } })
         reihe(steuern, HandyLogik.SPULEN.map { (wert, name) -> knopf(name, VORLESEN[wert]) { befehl("video", wert) } })
-        hinweis(steuern, "Vorheriges und Nächstes gehen bei YouTube-Playlists, Pause, Weiter und Spulen auch bei Jellyfin im Fenster.")
+        hinweis(steuern, tr("Vorheriges und Nächstes gehen bei YouTube-Playlists, Pause, Weiter und Spulen auch bei Jellyfin im Fenster.", "Previous and next work with YouTube playlists; pause, play and seeking also with Jellyfin in the window."))
         lautstaerkeText = TextView(this).apply { setPadding(0, dp(8), 0, 0) }
         steuern.addView(lautstaerkeText)
         reihe(steuern, HandyLogik.LAUTSTAERKE.map { (wert, name) -> knopf(name, VORLESEN[wert]) { befehl("volume", wert) } })
 
-        ueberschrift(steuern, "Favoriten")
+        ueberschrift(steuern, tr("Favoriten", "Favorites"))
         favoritenReihe = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         steuern.addView(favoritenReihe)
         val favoritFeld = EditText(this).apply {
-            hint = "Jetzigen Stand merken als …"
+            hint = tr("Jetzigen Stand merken als …", "Save current setup as …")
             setSingleLine()
         }
         steuern.addView(favoritFeld)
-        reihe(steuern, listOf(knopf("Merken") {
+        reihe(steuern, listOf(knopf(tr("Merken", "Save")) {
             val name = favoritFeld.text.toString().trim()
             if (name.isEmpty()) {
-                kurz("Erst einen Namen eintragen, z. B. Fußball.")
+                kurz(tr("Erst einen Namen eintragen, z. B. Fußball.", "Enter a name first, e.g. Football."))
             } else {
                 befehl("favorite_save", name) { favoritFeld.text.clear() }
             }
         }))
 
         // ---------- Mehr ----------
-        ueberschrift(mehr, "Link im Fenster öffnen")
+        ueberschrift(mehr, tr("Link im Fenster öffnen", "Open link in the window"))
         linkFeld = EditText(this).apply {
             hint = "https://youtu.be/…"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -268,41 +268,41 @@ class MainActivity : Activity() {
         }
         mehr.addView(linkFeld)
         reihe(mehr, listOf(
-            knopf("Einfügen") { einfuegen() },
-            knopf("Öffnen") { linkOeffnen() },
+            knopf(tr("Einfügen", "Paste")) { einfuegen() },
+            knopf(tr("Öffnen", "Open")) { linkOeffnen() },
         ))
-        hinweis(mehr, "Schneller: In YouTube oder im Browser auf „Teilen“ tippen und „An Spotlight senden“ wählen.")
+        hinweis(mehr, tr("Schneller: In YouTube oder im Browser auf „Teilen“ tippen und „An Spotlight senden“ wählen.", "Faster: in YouTube or the browser tap “Share” and choose “Send to Spotlight”."))
 
-        ueberschrift(mehr, "Größe")
-        val g = HandyLogik.GROESSEN.map { (name, breite) -> merken(groessenKnoepfe, breite, knopf(name) { befehl("size", name) }) }
+        ueberschrift(mehr, tr("Größe", "Size"))
+        val g = HandyLogik.GROESSEN.map { (name, breite) -> merken(groessenKnoepfe, breite, knopf(Sprache.groesse(name)) { befehl("size", name) }) }
         reihe(mehr, g.take(2))
         reihe(mehr, g.drop(2))
-        reihe(mehr, listOf(knopf("− kleiner") { befehl("size", "kleiner") }, knopf("+ größer") { befehl("size", "größer") }))
+        reihe(mehr, listOf(knopf(tr("− kleiner", "− smaller")) { befehl("size", "kleiner") }, knopf(tr("+ größer", "+ larger")) { befehl("size", "größer") }))
 
-        ueberschrift(mehr, "Ecke")
-        val e = HandyLogik.ECKEN.map { ecke -> merken(eckenKnoepfe, ecke, knopf(ecke) { befehl("corner", ecke) }) }
+        ueberschrift(mehr, tr("Ecke", "Corner"))
+        val e = HandyLogik.ECKEN.map { ecke -> merken(eckenKnoepfe, ecke, knopf(Sprache.ecke(ecke)) { befehl("corner", ecke) }) }
         reihe(mehr, e.take(2))
         reihe(mehr, e.drop(2))
 
-        ueberschrift(mehr, "Seitengröße")
+        ueberschrift(mehr, tr("Seitengröße", "Page size"))
         val z = HandyLogik.ZOOMS.map { (wert, name) -> knopf(name) { befehl("zoom", wert) }.also { zoomKnoepfe[wert] = it } }
         reihe(mehr, z.take(3))
         reihe(mehr, z.drop(3))
-        hinweis(mehr, "Wie groß die Seite im Fenster erscheint, gemerkt je Seite. „An Fenster anpassen“ zeigt ein Dashboard wie ein kleines Vollbild.")
-        dezentAutoKnopf = knopf("Von selbst dezent") { befehl("subtle_auto", if (stand?.dezentAuto == true) "off" else "on") }
+        hinweis(mehr, tr("Wie groß die Seite im Fenster erscheint, gemerkt je Seite. „An Fenster anpassen“ zeigt ein Dashboard wie ein kleines Vollbild.", "How big the page appears in the window, remembered per site. “Fit to window” shows a dashboard like a small full screen."))
+        dezentAutoKnopf = knopf(tr("Von selbst dezent", "Subtle by itself")) { befehl("subtle_auto", if (stand?.dezentAuto == true) "off" else "on") }
         reihe(mehr, listOf(dezentAutoKnopf))
-        hinweis(mehr, "Solange Jellyfin läuft, wird das Fenster von selbst dezent.")
+        hinweis(mehr, tr("Solange Jellyfin läuft, wird das Fenster von selbst dezent.", "While Jellyfin is running, the window turns subtle by itself."))
 
         ambiMehrBox = box(mehr)
-        ueberschrift(ambiMehrBox, "Ambilight-Feinheiten")
-        reihe(ambiMehrBox, HandyLogik.STILE.map { stil -> merken(stilKnoepfe, stil, knopf(stil) { befehl("ambilight_style", stil) }) })
+        ueberschrift(ambiMehrBox, tr("Ambilight-Feinheiten", "Ambilight details"))
+        reihe(ambiMehrBox, HandyLogik.STILE.map { stil -> merken(stilKnoepfe, stil, knopf(Sprache.stil(stil)) { befehl("ambilight_style", stil) }) })
         helligkeitText = TextView(this).apply { setPadding(0, dp(8), 0, 0) }
         ambiMehrBox.addView(helligkeitText)
         helligkeit = SeekBar(this).apply {
             max = 95 // 5 bis 100 %
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar, wert: Int, vomNutzer: Boolean) {
-                    helligkeitText.text = "Höchste Helligkeit: ${wert + 5} %"
+                    helligkeitText.text = tr("Höchste Helligkeit: ${wert + 5} %", "Maximum brightness: ${wert + 5} %")
                 }
                 override fun onStartTrackingTouch(s: SeekBar) { ziehtGerade = true }
                 override fun onStopTrackingTouch(s: SeekBar) {
@@ -312,44 +312,44 @@ class MainActivity : Activity() {
             })
         }
         ambiMehrBox.addView(helligkeit)
-        hinweis(ambiMehrBox, "Welches Bild das Licht färbt:")
+        hinweis(ambiMehrBox, tr("Welches Bild das Licht färbt:", "Which picture colours the lights:"))
         reihe(ambiMehrBox, HandyLogik.AMBI_QUELLEN.map { (wert, name) -> merken(ambiQuelleKnoepfe, wert, knopf(name) { befehl("ambilight_source", wert) }) })
 
-        ueberschrift(mehr, "Schlaf-Timer")
+        ueberschrift(mehr, tr("Schlaf-Timer", "Sleep timer"))
         schlafText = TextView(this).apply { setPadding(0, dp(4), 0, dp(4)) }
         mehr.addView(schlafText)
         reihe(mehr, HandyLogik.SCHLAF.map { (wert, name) -> knopf(name) { befehl("sleep", wert) } })
-        hinweis(mehr, "Schaltet danach Ambilight und Fenster aus. Home Assistant bekommt das Ereignis spotlight_sleep, damit kann es z. B. den Beamer ausschalten.")
+        hinweis(mehr, tr("Schaltet danach Ambilight und Fenster aus. Home Assistant bekommt das Ereignis spotlight_sleep, damit kann es z. B. den Beamer ausschalten.", "Then switches off Ambilight and the window. Home Assistant gets the event spotlight_sleep, so it can e.g. switch off the projector."))
 
-        ueberschrift(mehr, "Knopf im Fenster drücken")
+        ueberschrift(mehr, tr("Knopf im Fenster drücken", "Press a button in the window"))
         val klickFeld = EditText(this).apply {
-            hint = "Aufschrift, z. B. Jetzt fernsehen"
+            hint = tr("Aufschrift, z. B. Jetzt fernsehen", "Label, e.g. Watch TV now")
             setSingleLine()
         }
         mehr.addView(klickFeld)
-        reihe(mehr, listOf(knopf("Drücken") {
+        reihe(mehr, listOf(knopf(tr("Drücken", "Press")) {
             val text = klickFeld.text.toString().trim()
-            if (text.isEmpty()) kurz("Erst die Aufschrift des Knopfs eintragen.") else befehl("click", text) { kurz("Gedrückt.") }
+            if (text.isEmpty()) kurz(tr("Erst die Aufschrift des Knopfs eintragen.", "Enter the button's label first.")) else befehl("click", text) { kurz(tr("Gedrückt.", "Pressed.")) }
         }))
-        hinweis(mehr, "Bei Waipu klappt so vielleicht auch der Senderwechsel: den Sendernamen eintragen, z. B. ZDF, während die Senderliste zu sehen ist.")
+        hinweis(mehr, tr("Bei Waipu klappt so vielleicht auch der Senderwechsel: den Sendernamen eintragen, z. B. ZDF, während die Senderliste zu sehen ist.", "With Waipu this may also switch channels: enter the channel name, e.g. ZDF, while the channel list is visible."))
 
-        ueberschrift(mehr, "Hinweis im Bild zeigen")
+        ueberschrift(mehr, tr("Hinweis im Bild zeigen", "Show a note on screen"))
         val hinweisFeld = EditText(this).apply {
-            hint = "z. B. Essen ist fertig"
+            hint = tr("z. B. Essen ist fertig", "e.g. Dinner is ready")
             setSingleLine()
         }
         mehr.addView(hinweisFeld)
-        reihe(mehr, listOf(knopf("Zeigen") {
+        reihe(mehr, listOf(knopf(tr("Zeigen", "Show")) {
             val text = hinweisFeld.text.toString().trim()
-            if (text.isEmpty()) kurz("Erst einen Text eintragen.") else befehl("notify", text) { kurz("Steht 10 Sekunden oben im Bild."); hinweisFeld.text.clear() }
+            if (text.isEmpty()) kurz(tr("Erst einen Text eintragen.", "Enter a text first.")) else befehl("notify", text) { kurz(tr("Steht 10 Sekunden oben im Bild.", "Shows for 10 seconds at the top of the screen.")); hinweisFeld.text.clear() }
         }))
 
         // ---------- Einrichtung ----------
-        ueberschrift(einrichtung, "Beim Einschalten zeigen")
+        ueberschrift(einrichtung, tr("Beim Einschalten zeigen", "Show at power-on"))
         val start = HandyLogik.START_MODI.map { (wert, name) -> merken(startKnoepfe, wert, knopf(name) { befehl("start_mode", wert) }) }
         reihe(einrichtung, start.take(2))
         reihe(einrichtung, start.drop(2))
-        hinweis(einrichtung, "Was nach dem Einschalten des Beamers erscheint.")
+        hinweis(einrichtung, tr("Was nach dem Einschalten des Beamers erscheint.", "What appears after the TV or projector is switched on."))
 
         updateBox = box(einrichtung)
         ueberschrift(updateBox, "Updates")
@@ -360,32 +360,32 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         updateBox.addView(neuerungenText)
-        reihe(updateBox, listOf(knopf("Nach Updates suchen") { befehl("update", "check") { kurz("Suche nach Updates …") } }))
-        stickUpdateKnopf = knopf("Stick aktualisieren") {
-            befehl("update", "install") { kurz("Der Stick lädt das Update. Fragt der Fernseher nach, dort bestätigen.") }
+        reihe(updateBox, listOf(knopf(tr("Nach Updates suchen", "Check for updates")) { befehl("update", "check") { kurz(tr("Suche nach Updates …", "Checking for updates …")) } }))
+        stickUpdateKnopf = knopf(tr("Stick aktualisieren", "Update TV")) {
+            befehl("update", "install") { kurz(tr("Der Stick lädt das Update. Fragt der Fernseher nach, dort bestätigen.", "The TV is downloading the update. If it asks, confirm there.")) }
         }.apply { visibility = View.GONE }
-        handyUpdateKnopf = knopf("Handy-App aktualisieren") { handyLaden() }.apply { visibility = View.GONE }
+        handyUpdateKnopf = knopf(tr("Handy-App aktualisieren", "Update phone app")) { handyLaden() }.apply { visibility = View.GONE }
         reihe(updateBox, listOf(stickUpdateKnopf))
         reihe(updateBox, listOf(handyUpdateKnopf))
-        hinweis(updateBox, "Die neue Handy-App holt der Stick von GitHub, das Handy legt sie in Downloads ab. Dort antippen und installieren.")
+        hinweis(updateBox, tr("Die neue Handy-App holt der Stick von GitHub, das Handy legt sie in Downloads ab. Dort antippen und installieren.", "The TV fetches the new phone app from GitHub, the phone saves it to Downloads. Tap it there to install."))
 
-        ueberschrift(einrichtung, "Verbindung")
-        hinweis(einrichtung, "Zu Hause spricht die App den Stick im WLAN an, unterwegs über Tailscale. Sie nimmt von selbst die Adresse, die antwortet.")
-        zuHauseFeld = feld(einrichtung, "Im WLAN, z. B. 192.168.178.50", prefs.zuHause)
-        unterwegsFeld = feld(einrichtung, "Über Tailscale, z. B. 100.101.102.103", prefs.unterwegs)
-        tokenFeld = feld(einrichtung, "Token (nur wenn auf dem Stick eins gesetzt ist)", prefs.token).apply {
+        ueberschrift(einrichtung, tr("Verbindung", "Connection"))
+        hinweis(einrichtung, tr("Zu Hause spricht die App den Stick im WLAN an, unterwegs über Tailscale. Sie nimmt von selbst die Adresse, die antwortet.", "At home the app talks to the TV on Wi-Fi, on the go via Tailscale. It picks whichever address answers."))
+        zuHauseFeld = feld(einrichtung, tr("Im WLAN, z. B. 192.168.178.50", "On Wi-Fi, e.g. 192.168.178.50"), prefs.zuHause)
+        unterwegsFeld = feld(einrichtung, tr("Über Tailscale, z. B. 100.101.102.103", "Via Tailscale, e.g. 100.101.102.103"), prefs.unterwegs)
+        tokenFeld = feld(einrichtung, tr("Token (nur wenn auf dem Stick eins gesetzt ist)", "Token (only if one is set on the TV)"), prefs.token).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             typeface = Typeface.DEFAULT
         }
         reihe(einrichtung, listOf(
-            knopf("Im WLAN suchen") { suchen(zuHauseFeld, unterwegsFeld, tokenFeld) },
-            knopf("Speichern") { speichern(zuHauseFeld, unterwegsFeld, tokenFeld) },
+            knopf(tr("Im WLAN suchen", "Search on Wi-Fi")) { suchen(zuHauseFeld, unterwegsFeld, tokenFeld) },
+            knopf(tr("Speichern", "Save")) { speichern(zuHauseFeld, unterwegsFeld, tokenFeld) },
         ))
         suchErgebnis = TextView(this).apply { setPadding(0, dp(4), 0, dp(4)) }
         einrichtung.addView(suchErgebnis)
-        hinweis(einrichtung, "Die Tailscale-Adresse (100.…) steht in der Tailscale-App beim Stick. Spotlight auf dem Stick: Port ${HandyLogik.PORT}.")
-        hinweis(einrichtung, "Tipps: In den Schnelleinstellungen des Handys (oben herunterwischen, Stift) gibt es die Kachel „Bild im Bild“. " +
-            "Lange aufs App-Symbol drücken bietet Bild im Bild, Vollbild, Aus und deine Favoriten direkt an.")
+        hinweis(einrichtung, tr("Die Tailscale-Adresse (100.…) steht in der Tailscale-App beim Stick. Spotlight auf dem Stick: Port ${HandyLogik.PORT}.", "The Tailscale address (100.…) is shown in the Tailscale app next to the TV. Spotlight on the TV: port ${HandyLogik.PORT}."))
+        hinweis(einrichtung, tr("Tipps: In den Schnelleinstellungen des Handys (oben herunterwischen, Stift) gibt es die Kachel „Bild im Bild“. ", "Tips: the phone's quick settings (swipe down, pencil) have a “Picture in picture” tile. ") +
+            tr("Lange aufs App-Symbol drücken bietet Bild im Bild, Vollbild, Aus und deine Favoriten direkt an.", "Long-pressing the app icon offers picture in picture, full screen, off and your favorites directly."))
         hinweis(einrichtung, "Version ${versionText()}")
         reiterZeigen(0)
         return wurzel
@@ -410,7 +410,7 @@ class MainActivity : Activity() {
     private fun tippen(feld: EditText) {
         val text = feld.text.toString()
         if (text.isEmpty()) {
-            kurz("Erst den Text eintragen.")
+            kurz(tr("Erst den Text eintragen.", "Enter the text first."))
             return
         }
         befehl("type", text) { feld.text.clear() }
@@ -423,9 +423,9 @@ class MainActivity : Activity() {
     private fun verknuepfungenSetzen(favoriten: List<String>) {
         val sm = getSystemService(ShortcutManager::class.java) ?: return
         val feste = listOf(
-            Triple("pip", "Bild im Bild", "mode:${HandyLogik.BILD_IM_BILD}"),
-            Triple("voll", "Vollbild", "mode:${HandyLogik.VOLLBILD}"),
-            Triple("aus", "Fenster aus", "mode:${HandyLogik.AUS}"),
+            Triple("pip", tr("Bild im Bild", "Picture in picture"), "mode:${HandyLogik.BILD_IM_BILD}"),
+            Triple("voll", tr("Vollbild", "Full screen"), "mode:${HandyLogik.VOLLBILD}"),
+            Triple("aus", tr("Fenster aus", "Window off"), "mode:${HandyLogik.AUS}"),
         )
         val platz = (sm.maxShortcutCountPerActivity - feste.size).coerceAtLeast(0)
         val alle = favoriten.take(platz).map { Triple("fav_$it", it, "favorite:$it") } + feste
@@ -525,13 +525,13 @@ class MainActivity : Activity() {
         stand = s
         val modusText = HandyLogik.modusText(s.modus)
         val quelle = if (s.quelle.isNotEmpty() && s.modus != HandyLogik.AUS) " · ${s.quelle}" else ""
-        zustand.text = "Verbunden $weg · $modusText$quelle" + if (s.version.isNotEmpty()) "\nSpotlight ${s.version} auf dem Stick" else ""
+        zustand.text = tr("Verbunden $weg", "Connected $weg") + " · $modusText$quelle" + if (s.version.isNotEmpty()) tr("\nSpotlight ${s.version} auf dem Stick", "\nSpotlight ${s.version} on the TV") else ""
         zustand.setTextColor(TEXT)
         if (s.ladefehler.isNotEmpty()) {
-            zustand.append("\nFenster lädt nicht: ${s.ladefehler}")
+            zustand.append(tr("\nFenster lädt nicht: ${s.ladefehler}", "\nWindow won't load: ${s.ladefehler}"))
             zustand.setTextColor(FEHLER)
         }
-        schlafText.text = if (s.schlafIn > 0) "Schaltet in ${s.schlafIn} Min. ab." else "Aus."
+        schlafText.text = if (s.schlafIn > 0) tr("Schaltet in ${s.schlafIn} Min. ab.", "Switches off in ${s.schlafIn} min.") else tr("Aus.", "Off.")
         updatesAnzeigen(s)
 
         for ((m, b) in modusKnoepfe) markieren(b, m == s.modus)
@@ -539,25 +539,25 @@ class MainActivity : Activity() {
         for ((ecke, b) in eckenKnoepfe) markieren(b, ecke == s.ecke)
         for ((stil, b) in stilKnoepfe) markieren(b, stil == s.ambiStil)
         markieren(wiederholenKnopf, s.wiederholen)
-        wiederholenKnopf.text = if (s.wiederholen) "Wiederholen: an" else "Wiederholen: aus"
+        wiederholenKnopf.text = if (s.wiederholen) tr("Wiederholen: an", "Repeat: on") else tr("Wiederholen: aus", "Repeat: off")
         ambiBox.visibility = if (s.an("ambilight")) View.VISIBLE else View.GONE
         ambiMehrBox.visibility = ambiBox.visibility
         markieren(kinoKnopf, s.ambiAuto)
-        kinoKnopf.text = if (s.ambiAuto) "Kino-Automatik: an" else "Kino-Automatik: aus"
+        kinoKnopf.text = if (s.ambiAuto) tr("Kino-Automatik: an", "Cinema automation: on") else tr("Kino-Automatik: aus", "Cinema automation: off")
         markieren(dezentAutoKnopf, s.dezentAuto)
-        dezentAutoKnopf.text = if (s.dezentAuto) "Von selbst dezent: an" else "Von selbst dezent: aus"
+        dezentAutoKnopf.text = if (s.dezentAuto) tr("Von selbst dezent: an", "Subtle by itself: on") else tr("Von selbst dezent: aus", "Subtle by itself: off")
         for ((wert, b) in zoomKnoepfe) markieren(b, when (wert) { "anpassen" -> s.zoom == 0; "normal" -> s.zoom == 100; else -> false })
-        lautstaerkeText.text = if (s.lautstaerke >= 0) "Lautstärke: ${s.lautstaerke} %" else "Lautstärke"
+        lautstaerkeText.text = if (s.lautstaerke >= 0) tr("Lautstärke: ${s.lautstaerke} %", "Volume: ${s.lautstaerke} %") else tr("Lautstärke", "Volume")
 
         updateBox.visibility = if (s.an("updates")) View.VISIBLE else View.GONE
         markieren(ambiAn, s.ambilight)
         markieren(ambiAus, !s.ambilight)
-        ambiAn.text = if (s.ambilight && !s.ambiLaeuft) "An (startet …)" else "An"
+        ambiAn.text = if (s.ambilight && !s.ambiLaeuft) tr("An (startet …)", "On (starting …)") else tr("An", "On")
         for ((wert, b) in ambiQuelleKnoepfe) markieren(b, wert == s.ambiQuelle)
         for ((wert, b) in startKnoepfe) markieren(b, wert == s.startModus)
         if (!ziehtGerade) {
             helligkeit.progress = (s.ambiHelligkeit - 5).coerceIn(0, 95)
-            helligkeitText.text = "Höchste Helligkeit: ${s.ambiHelligkeit} %"
+            helligkeitText.text = tr("Höchste Helligkeit: ${s.ambiHelligkeit} %", "Maximum brightness: ${s.ambiHelligkeit} %")
         }
 
         if (s.quellen != quellenListe) {
@@ -566,7 +566,7 @@ class MainActivity : Activity() {
             quellenKnoepfe.clear()
             val knoepfe = s.quellen.map { name -> merken(quellenKnoepfe, name, knopf(name) { befehl("source", name) }
                 .apply { setOnLongClickListener { quelleMerken(name); true } }) } +
-                knopf("Nächste ›") { befehl("next") }
+                knopf(tr("Nächste ›", "Next ›")) { befehl("next") }
             knoepfe.chunked(2).forEach { reihe(quellenReihe, it) }
         }
         for ((name, b) in quellenKnoepfe) markieren(b, s.modus != HandyLogik.AUS && name == s.quelle)
@@ -576,14 +576,14 @@ class MainActivity : Activity() {
             verknuepfungenSetzen(s.favoriten)
             favoritenReihe.removeAllViews()
             if (s.favoriten.isEmpty()) {
-                hinweis(favoritenReihe, "Noch keine. Stell Größe, Ecke, Quelle und Modus ein und merk sie dir unten unter einem Namen.")
+                hinweis(favoritenReihe, tr("Noch keine. Stell Größe, Ecke, Quelle und Modus ein und merk sie dir unten unter einem Namen.", "None yet. Set size, corner, source and mode, then save them below under a name."))
             } else {
                 s.favoriten.map { name ->
                     knopf(name) { befehl("favorite", name) }.apply {
                         setOnLongClickListener { favoritLoeschen(name); true }
                     }
                 }.chunked(2).forEach { reihe(favoritenReihe, it) }
-                hinweis(favoritenReihe, "Lange drücken zum Löschen.")
+                hinweis(favoritenReihe, tr("Lange drücken zum Löschen.", "Long press to delete."))
             }
         }
     }
@@ -591,19 +591,19 @@ class MainActivity : Activity() {
     private fun updatesAnzeigen(s: Stand) {
         val eigene = versionText()
         val stick = HandyLogik.version(s.version) ?: "?"
-        updateText.text = "Stick: $stick · Handy: $eigene" + if (s.updateZustand.isNotEmpty()) "\n${s.updateZustand}" else ""
+        updateText.text = tr("Stick: $stick · Handy: $eigene", "TV: $stick · Phone: $eigene") + if (s.updateZustand.isNotEmpty()) "\n${s.updateZustand}" else ""
         val stickNeu = s.updateNeu?.takeIf { HandyLogik.neuer(s.version, it) }
         stickUpdateKnopf.visibility = if (stickNeu != null) View.VISIBLE else View.GONE
-        stickUpdateKnopf.text = "Stick auf $stickNeu aktualisieren"
+        stickUpdateKnopf.text = tr("Stick auf $stickNeu aktualisieren", "Update TV to $stickNeu")
         markieren(stickUpdateKnopf, stickNeu != null)
         val handyNeu = HandyLogik.handyUpdate(eigene, s)
         handyUpdateKnopf.visibility = if (handyNeu != null) View.VISIBLE else View.GONE
-        if (!laedtHandy) handyUpdateKnopf.text = "Handy-App $handyNeu laden"
+        if (!laedtHandy) handyUpdateKnopf.text = tr("Handy-App $handyNeu laden", "Download phone app $handyNeu")
         handyUpdateKnopf.tag = handyNeu
         markieren(handyUpdateKnopf, handyNeu != null)
         val neu = s.updateNeuerungen.takeIf { it.isNotBlank() && (stickNeu != null || handyNeu != null) }
         neuerungenText.visibility = if (neu != null) View.VISIBLE else View.GONE
-        neuerungenText.text = "Neu darin:\n$neu"
+        neuerungenText.text = tr("Neu darin:\n$neu", "What's new:\n$neu")
     }
 
     /**
@@ -615,7 +615,7 @@ class MainActivity : Activity() {
         val version = handyUpdateKnopf.tag as? String ?: return
         if (laedtHandy) return
         laedtHandy = true
-        handyUpdateKnopf.text = "Lädt über den Stick …"
+        handyUpdateKnopf.text = tr("Lädt über den Stick …", "Downloading via the TV …")
         val ziel = File(cacheDir, "spotlight-handy.apk")
         arbeit.execute {
             var a = verbindung.laden(HandyLogik.handyApkPfad(version), ziel, applicationContext)
@@ -627,16 +627,16 @@ class MainActivity : Activity() {
             main.post {
                 if (isDestroyed) return@post
                 laedtHandy = false
-                handyUpdateKnopf.text = "Handy-App $version laden"
+                handyUpdateKnopf.text = tr("Handy-App $version laden", "Download phone app $version")
                 when {
                     a.code == 200 -> try {
                         Installieren.ablegen(this, ziel, version)?.let { kurz(it) } ?: imBrowser(version)
                     } catch (e: Exception) {
-                        kurz("Ablegen ging nicht: ${e.message}")
+                        kurz(tr("Ablegen ging nicht: ${e.message}", "Saving failed: ${e.message}"))
                     }
                     a.code == 404 -> imBrowser(version)
-                    a.code == 202 -> kurz("Der Stick lädt noch. Bitte gleich nochmal tippen.")
-                    else -> kurz(a.problem() ?: "Laden ging nicht.")
+                    a.code == 202 -> kurz(tr("Der Stick lädt noch. Bitte gleich nochmal tippen.", "The TV is still downloading. Please tap again shortly."))
+                    else -> kurz(a.problem() ?: tr("Laden ging nicht.", "Download failed."))
                 }
             }
         }
@@ -647,7 +647,7 @@ class MainActivity : Activity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HandyLogik.handyApk(version))))
         } catch (e: ActivityNotFoundException) {
-            kurz("Kein Browser gefunden.")
+            kurz(tr("Kein Browser gefunden.", "No browser found."))
         }
     }
 
@@ -668,7 +668,7 @@ class MainActivity : Activity() {
                 if (isDestroyed) return@post
                 when {
                     s != null -> anzeigen(s, verbindung.weg(a.ueber))
-                    a.ok -> problemZeigen("Unter dieser Adresse antwortet etwas anderes als Spotlight.")
+                    a.ok -> problemZeigen(tr("Unter dieser Adresse antwortet etwas anderes als Spotlight.", "Something other than Spotlight answers at this address."))
                     else -> problemZeigen(a.problem() ?: "")
                 }
             }
@@ -677,7 +677,7 @@ class MainActivity : Activity() {
 
     private fun befehl(cmd: String, wert: String? = null, danach: () -> Unit = {}) {
         if (!prefs.eingerichtet) {
-            kurz("Erst unter „Einrichtung“ den Stick eintragen.")
+            kurz(tr("Erst unter „Einrichtung“ den Stick eintragen.", "Enter the TV under “Setup” first."))
             return
         }
         arbeit.execute {
@@ -685,9 +685,9 @@ class MainActivity : Activity() {
             main.post {
                 if (isDestroyed) return@post
                 val problem = if (cmd == "update" && a.code == 404) {
-                    "Spotlight auf dem Stick ist zu alt für Updates per Knopf (erst ab 1.13.0). Einmal von Hand aktualisieren."
+                    tr("Spotlight auf dem Stick ist zu alt für Updates per Knopf (erst ab 1.13.0). Einmal von Hand aktualisieren.", "Spotlight on the TV is too old for one-tap updates (from 1.13.0). Update it once by hand.")
                 } else if (a.code == 404) {
-                    "Das kann Spotlight auf dem Stick noch nicht. Bitte den Stick aktualisieren."
+                    tr("Das kann Spotlight auf dem Stick noch nicht. Bitte den Stick aktualisieren.", "Spotlight on the TV can't do that yet. Please update the TV.")
                 } else {
                     a.problem()
                 }
@@ -696,7 +696,7 @@ class MainActivity : Activity() {
                 } else {
                     danach()
                     if (cmd == "update" && wert == "check") main.postDelayed({ if (sichtbar) zustandHolen() }, 3000)
-                    if (cmd == "ambilight" && a.code == 202) kurz("Ambilight startet. Fragt der Fernseher nach der Aufnahme, dort bestätigen.")
+                    if (cmd == "ambilight" && a.code == 202) kurz(tr("Ambilight startet. Fragt der Fernseher nach der Aufnahme, dort bestätigen.", "Ambilight is starting. If the TV asks about screen capture, confirm there."))
                 }
                 if (sichtbar) zustandHolen()
             }
@@ -707,36 +707,36 @@ class MainActivity : Activity() {
         val eingabe = linkFeld.text.toString().trim()
         val link = HandyLogik.linkAusText(eingabe) ?: eingabe.ifEmpty { null }
         if (link == null) {
-            kurz("Erst einen Link eintragen oder einfügen.")
+            kurz(tr("Erst einen Link eintragen oder einfügen.", "Enter or paste a link first."))
             return
         }
-        befehl("url", link) { kurz("Im Fenster geöffnet.") }
+        befehl("url", link) { kurz(tr("Im Fenster geöffnet.", "Opened in the window.")) }
     }
 
     private fun einfuegen() {
         val cm = getSystemService(ClipboardManager::class.java)
         val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
         val link = HandyLogik.linkAusText(text)
-        if (link == null) kurz("In der Zwischenablage ist kein Link.") else linkFeld.setText(link)
+        if (link == null) kurz(tr("In der Zwischenablage ist kein Link.", "There is no link on the clipboard.")) else linkFeld.setText(link)
     }
 
     /** Lange auf eine Quelle drücken: Die Seite, die gerade im Fenster ist, wird ihre feste Adresse. */
     private fun quelleMerken(name: String) {
         val url = stand?.url.orEmpty()
-        val was = if (url.isEmpty()) "die Seite, die gerade im Fenster ist," else "die Seite, die gerade im Fenster ist ($url),"
+        val was = if (url.isEmpty()) tr("die Seite, die gerade im Fenster ist,", "the page currently in the window") else tr("die Seite, die gerade im Fenster ist ($url),", "the page currently in the window ($url)")
         AlertDialog.Builder(this)
-            .setTitle("Als „$name“ merken?")
-            .setMessage("Ab jetzt öffnet „$name“ direkt $was statt der bisherigen Adresse.")
-            .setPositiveButton("Merken") { _, _ -> befehl("source_save", name) { kurz("„$name“ öffnet jetzt diese Seite.") } }
-            .setNegativeButton("Abbrechen", null)
+            .setTitle(tr("Als „$name“ merken?", "Save as “$name”?"))
+            .setMessage(tr("Ab jetzt öffnet „$name“ direkt $was statt der bisherigen Adresse.", "From now on “$name” opens $was instead of the previous address."))
+            .setPositiveButton(tr("Merken", "Save")) { _, _ -> befehl("source_save", name) { kurz(tr("„$name“ öffnet jetzt diese Seite.", "“$name” now opens this page.")) } }
+            .setNegativeButton(tr("Abbrechen", "Cancel"), null)
             .show()
     }
 
     private fun favoritLoeschen(name: String) {
         AlertDialog.Builder(this)
-            .setMessage("Favorit „$name“ löschen?")
-            .setPositiveButton("Löschen") { _, _ -> befehl("favorite_delete", name) }
-            .setNegativeButton("Abbrechen", null)
+            .setMessage(tr("Favorit „$name“ löschen?", "Delete favorite “$name”?"))
+            .setPositiveButton(tr("Löschen", "Delete")) { _, _ -> befehl("favorite_delete", name) }
+            .setNegativeButton(tr("Abbrechen", "Cancel"), null)
             .show()
     }
 
@@ -745,12 +745,12 @@ class MainActivity : Activity() {
         val b = unterwegs.text.toString()
         for ((feld, text) in listOf(zuHause to a, unterwegs to b)) {
             if (text.isNotBlank() && HandyLogik.grundadresse(text) == null) {
-                feld.error = "Bitte nur die IP-Adresse, z. B. 192.168.178.50"
+                feld.error = tr("Bitte nur die IP-Adresse, z. B. 192.168.178.50", "Just the IP address, please, e.g. 192.168.178.50")
                 return
             }
         }
         if (a.isBlank() && b.isBlank()) {
-            zuHause.error = "Mindestens eine Adresse eintragen"
+            zuHause.error = tr("Mindestens eine Adresse eintragen", "Enter at least one address")
             return
         }
         prefs.zuHause = a
@@ -758,7 +758,7 @@ class MainActivity : Activity() {
         prefs.token = token.text.toString()
         prefs.zuletzt = ""
         kurz("Gespeichert.")
-        zustand.text = "Verbinde …"
+        zustand.text = tr("Verbinde …", "Connecting …")
         zustand.setTextColor(TEXT)
         zustandHolen()
     }
@@ -767,10 +767,10 @@ class MainActivity : Activity() {
         val t = token.text.toString().trim()
         val uebersicht = Verbindung.netzUebersicht(applicationContext).ifEmpty { "keine" }
         if (Verbindung.eigeneWlanAdresse(applicationContext) == null) {
-            suchErgebnis.text = "Das Handy ist gerade nicht im WLAN. Zum Suchen bitte ins WLAN, in dem auch der Stick ist.\nNetze des Handys: $uebersicht"
+            suchErgebnis.text = tr("Das Handy ist gerade nicht im WLAN. Zum Suchen bitte ins WLAN, in dem auch der Stick ist.\nNetze des Handys: $uebersicht", "The phone is not on Wi-Fi. To search, join the Wi-Fi the TV is on.\nPhone networks: $uebersicht")
             return
         }
-        suchErgebnis.text = "Suche Spotlight im WLAN …\nNetze des Handys: $uebersicht"
+        suchErgebnis.text = tr("Suche Spotlight im WLAN …\nNetze des Handys: $uebersicht", "Looking for Spotlight on Wi-Fi …\nPhone networks: $uebersicht")
         arbeit.execute {
             val ergebnis = Verbindung.suchen(applicationContext, t, zuHause.text.toString().ifBlank { prefs.zuHause })
             main.post {
@@ -779,22 +779,22 @@ class MainActivity : Activity() {
                 val durchsucht = ergebnis.netze.joinToString(", ")
                 if (ip != null && ergebnis.ueberRouter) {
                     zuHause.setText(ip)
-                    suchErgebnis.text = "Der Stick antwortet unter $ip. Er ist in einem anderen Netz als das Handy " +
-                        "($durchsucht), dein Router verbindet beide. Alles in Ordnung.\nNetze des Handys: $uebersicht"
+                    suchErgebnis.text = tr("Der Stick antwortet unter $ip. Er ist in einem anderen Netz als das Handy ", "The TV answers at $ip. It is on a different network than the phone ") +
+                        tr("($durchsucht), dein Router verbindet beide. Alles in Ordnung.\nNetze des Handys: $uebersicht", "($durchsucht); your router connects both. All good.\nPhone networks: $uebersicht")
                     speichern(zuHause, unterwegs, token)
                 } else if (ip != null) {
                     zuHause.setText(ip)
-                    suchErgebnis.text = "Gefunden: $ip – gespeichert."
+                    suchErgebnis.text = tr("Gefunden: $ip – gespeichert.", "Found: $ip – saved.")
                     speichern(zuHause, unterwegs, token)
                 } else {
                     val stickNetz = HandyLogik.netz24(HandyLogik.host(HandyLogik.grundadresse(prefs.zuHause)))
                     val anderes = stickNetz != null && ergebnis.netze.none { it == "$stickNetz.x" }
                     suchErgebnis.text = (if (anderes) {
-                        "Das Handy ist in einem anderen WLAN ($durchsucht) als der Stick ($stickNetz.x). " +
-                            "Bitte das Handy ins WLAN des Sticks bringen. Unterwegs-Adresse (Tailscale) geht trotzdem."
+                        tr("Das Handy ist in einem anderen WLAN ($durchsucht) als der Stick ($stickNetz.x). ", "The phone is on a different Wi-Fi ($durchsucht) than the TV ($stickNetz.x). ") +
+                            tr("Bitte das Handy ins WLAN des Sticks bringen. Unterwegs-Adresse (Tailscale) geht trotzdem.", "Please join the TV's Wi-Fi. The on-the-go address (Tailscale) still works.")
                     } else {
-                        "In $durchsucht antwortet kein Spotlight. Läuft die App auf dem Stick? Sonst die Adresse von Hand eintragen."
-                    }) + "\nNetze des Handys: $uebersicht"
+                        tr("In $durchsucht antwortet kein Spotlight. Läuft die App auf dem Stick? Sonst die Adresse von Hand eintragen.", "No Spotlight answers in $durchsucht. Is the app running on the TV? Otherwise enter the address by hand.")
+                    }) + tr("\nNetze des Handys: $uebersicht", "\nPhone networks: $uebersicht")
                 }
             }
         }
@@ -821,19 +821,19 @@ class MainActivity : Activity() {
 
     companion object {
         /** Namen für Knöpfe, deren Aufschrift nur ein Zeichen ist; Schlüssel ist der Wert des Befehls. */
-        private val VORLESEN = mapOf(
-            "previous" to "Vorheriges Video",
+        private val VORLESEN get() = mapOf(
+            "previous" to tr("Vorheriges Video", "Previous video"),
             "pause" to "Pause",
-            "play" to "Weiter abspielen",
-            "next" to "Nächstes Video",
-            "rewind" to "10 Sekunden zurück",
-            "forward" to "10 Sekunden vor",
-            "leiser" to "Leiser",
-            "stumm" to "Stumm schalten",
-            "lauter" to "Lauter",
+            "play" to tr("Weiter abspielen", "Play"),
+            "next" to tr("Nächstes Video", "Next video"),
+            "rewind" to tr("10 Sekunden zurück", "Back 10 seconds"),
+            "forward" to tr("10 Sekunden vor", "Forward 10 seconds"),
+            "leiser" to tr("Leiser", "Quieter"),
+            "stumm" to tr("Stumm schalten", "Mute"),
+            "lauter" to tr("Lauter", "Louder"),
         )
 
-        private val REITER = listOf("Steuern", "Mehr", "Einrichtung")
+        private val REITER get() = listOf(tr("Steuern", "Control"), tr("Mehr", "More"), tr("Einrichtung", "Setup"))
         private const val AKZENT = 0xFF41BDF5.toInt()
         private const val KNOPF = 0xFF4A4A50.toInt()
         private const val TEXT = 0xFFFFFFFF.toInt()

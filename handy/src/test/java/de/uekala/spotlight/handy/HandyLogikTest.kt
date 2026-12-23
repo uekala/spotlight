@@ -239,4 +239,17 @@ class HandyLogikTest {
         assertNull(HandyLogik.verbindenLink("https://example.com/?adresse=10.0.0.2"))
         assertNull(HandyLogik.verbindenLink(null))
     }
+
+    @Test
+    fun `aufschriften auf englisch, werte bleiben deutsch`() {
+        try {
+            Sprache.waehlen(java.util.Locale.US)
+            assertEquals("Picture in picture", HandyLogik.modusText(HandyLogik.BILD_IM_BILD))
+            assertEquals("zuletzt" to "As last time", HandyLogik.START_MODI.last())
+            assertEquals("top left", Sprache.ecke(HandyLogik.ECKEN.first()))
+        } finally {
+            Sprache.englisch = false
+        }
+        assertEquals("Bild im Bild", HandyLogik.modusText(HandyLogik.BILD_IM_BILD))
+    }
 }

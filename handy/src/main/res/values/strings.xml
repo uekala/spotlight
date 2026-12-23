@@ -1,5 +1,6 @@
 <resources>
+    <!-- Englisch ist der Standard, Deutsch steht in values-de. -->
     <string name="app_name">Spotlight</string>
-    <string name="teilen_label">An Spotlight senden</string>
-    <string name="kachel_label">Bild im Bild</string>
+    <string name="teilen_label">Send to Spotlight</string>
+    <string name="kachel_label">Picture in picture</string>
 </resources>

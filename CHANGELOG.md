@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.30.0
+
+- **Spotlight auf Englisch**: Stick-App, Einrichtungs-Assistent, Einrichtungsseite, Hinweise im Fenster und Handy-App sprechen Englisch, wenn das Gerät nicht auf Deutsch eingestellt ist. Ab Android 13 lässt sich die Sprache auch nur für Spotlight wählen (Einstellungen → Apps → Spotlight → Sprache)
+- Befehle, Werte und Antworten der Steuerung bleiben gleich (`bild im bild`, `oben rechts`, Fehlergründe), Home-Assistant-Automationen laufen unverändert weiter
+- README auf Englisch: `README.en.md`
+
 ## 1.29.0
 
 - Updates verstehen jetzt auch Release-Tags der Form `mobile-vX.Y.Z` (Stick und Handy-App). Vorbereitung auf das gemeinsame Release-Schema aller eigenen Apps: Ab 1.30.0 heißen die Tags `mobile-vX.Y.Z`. Wer 1.29.0 installiert hat, bekommt danach weiter Updates
