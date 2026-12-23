@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.31.1
+
+- **Updates lassen sich wieder installieren**: Seit 1.27.1 war die interne Versionsnummer (versionCode) kleiner als bei älteren Installationen, Android brach das Update mit „Downgrade detected“ ab. Sie liegt jetzt wieder darüber, bei Stick- und Handy-App
+
 ## 1.31.0
 
 - **Spotlight auf Englisch**: Stick-App, Einrichtungs-Assistent, Einrichtungsseite, Hinweise im Fenster und Handy-App sprechen Englisch, wenn das Gerät nicht auf Deutsch eingestellt ist. Ab Android 13 lässt sich die Sprache auch nur für Spotlight wählen (Einstellungen → Apps → Spotlight → Sprache)

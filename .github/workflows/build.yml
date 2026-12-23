@@ -27,8 +27,6 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     env:
-      # versionCode steigt mit jedem Lauf dieses Workflows (letzte Version vor dem Umbau: 2).
-      VERSION_CODE: ${{ github.run_number }}
       RELEASE: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +37,12 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # versionCode steigt mit jedem Lauf dieses Workflows. Der Zähler hat mit dem neuen Repo wieder bei 1
+      # angefangen, installiert sind aber schon Versionen bis 197 (1.26.0): Android lehnt kleinere Nummern
+      # als Downgrade ab. Der Abstand darf deshalb nie kleiner werden.
+      - name: Versionsnummer für Android
+        run: echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - name: Version prüfen
         id: version
