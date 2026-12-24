@@ -42,6 +42,7 @@ object Sprache {
     /** Anzeigetext eines Zustands von [Ambilight] (die Werte selbst bleiben deutsch). */
     fun ambi(zustand: String): String = if (!englisch) zustand else when (zustand) {
         "läuft" -> "running"
+        "angehalten" -> "on hold"
         "aus" -> "off"
         "Bild schwarz – Licht bleibt" -> "picture black – lights stay"
         "von Android beendet" -> "stopped by Android"

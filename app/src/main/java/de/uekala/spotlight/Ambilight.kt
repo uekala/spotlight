@@ -89,6 +89,24 @@ class Ambilight(
         private set
     val vorschauBreite get() = (breite + VORSCHAU_BLOCK - 1) / VORSCHAU_BLOCK
 
+    /** Angehalten (Filmpause): Das Bild wird weiter gelesen, aber keine Farbe geht an die Lampen. */
+    @Volatile var angehalten = false
+        private set
+
+    /**
+     * Hält das Senden an oder setzt es fort. Beim Fortsetzen gilt jede Farbe als neu, damit die
+     * Lampen sofort wieder die Filmfarbe bekommen, auch wenn das Bild dasselbe ist wie vor der Pause.
+     */
+    fun anhalten(an: Boolean) {
+        if (beendet || angehalten == an) return
+        angehalten = an
+        handler.post {
+            if (beendet) return@post
+            for (i in letzte.indices) { letzte[i] = null; ausstehend[i].set(null) }
+            if (an) { sendeHandler.removeCallbacks(sendeSchritt); zustand = ANGEHALTEN }
+        }
+    }
+
     /** Wie hell der Film gerade ist (0 bis 100, geglättet); null = unbekannt. */
     @Volatile var filmHelligkeit: Int? = null
         private set
@@ -108,7 +126,7 @@ class Ambilight(
 
     private val sendeSchritt = object : Runnable {
         override fun run() {
-            if (beendet) return
+            if (beendet || angehalten) return
             val nun = SystemClock.elapsedRealtime()
             val warten = naechsterVersand - nun
             if (warten > 0) { sendeHandler.postDelayed(this, warten); return }
@@ -168,7 +186,7 @@ class Ambilight(
             try { leser?.close() } catch (e: RuntimeException) { Log.w(TAG, "Ambilight: Leser", e) }
             try { projektion.unregisterCallback(rueckruf); projektion.stop() } catch (e: RuntimeException) { Log.w(TAG, "Ambilight: Aufnahme", e) }
             anzeige = null; leser = null
-            if (zustand == "läuft" || zustand == "Bild schwarz – Licht bleibt") zustand = "aus"
+            if (zustand == "läuft" || zustand == ANGEHALTEN || zustand == "Bild schwarz – Licht bleibt") zustand = "aus"
             thread.quitSafely()
         }
         sendeHandler.removeCallbacks(sendeSchritt)
@@ -218,6 +236,7 @@ class Ambilight(
             val zeilen = balkenMerker.neu(AmbiLogik.balkenUnten(pixel, breite, hoehe, fenster(breite, hoehe)))
             balkenUnten = zeilen * 1000 / hoehe
         }
+        if (angehalten) { zustand = ANGEHALTEN; return }
         val teil = auswahl(breite, hoehe)
         val gewaehlt = stil()
         val grenze = maxHelligkeit()
@@ -312,6 +331,7 @@ class Ambilight(
     companion object {
         private const val TAG = "Spotlight"
         const val BREITE = 64
+        const val ANGEHALTEN = "angehalten"
         const val VORSCHAU_BLOCK = 2
         private const val BALKEN_ABSTAND_MS = 500L
         /** Pause, wenn Home Assistant nicht rechtzeitig geantwortet hat. */

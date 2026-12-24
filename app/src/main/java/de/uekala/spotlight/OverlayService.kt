@@ -387,6 +387,12 @@ class OverlayService : Service() {
                 main.removeCallbacks(filmFolgen)
                 main.post(filmFolgen)
             }
+            "ambilight_hold" -> {
+                // Ohne laufendes Ambilight gibt es nichts anzuhalten; kein Fehler, damit Automationen nicht stolpern.
+                val a = ambilight
+                val an = Logik.schalter(wert, a?.angehalten == true) ?: return "on, off oder toggle"
+                a?.anhalten(an)
+            }
             "ambilight_auto" -> {
                 prefs.ambiAuto = Logik.schalter(wert, prefs.ambiAuto) ?: return "on, off oder toggle"
                 if (!prefs.ambiAuto) { main.removeCallbacks(kinoEnde); kinoFilmVorne = false; kinoGestartet = false }
@@ -1199,7 +1205,8 @@ class OverlayService : Service() {
         ambiEinrichtung()?.let { return it }
         prefs.ambilight = true
         ambiGrund = null
-        if (ambilight != null) return null
+        // „An“ bei laufendem Ambilight hebt ein Anhalten auf.
+        ambilight?.let { it.anhalten(false); return null }
         return ambiAnfragen()
     }
 
@@ -1660,6 +1667,7 @@ class OverlayService : Service() {
             "\"subtle_bar\":${prefs.dezentBalken}," +
             "\"bar\":${(balkenPromille + 5) / 10}," +
             "\"ambilight_auto\":${prefs.ambiAuto}," +
+            "\"ambilight_hold\":${ambilight?.angehalten == true}," +
             "\"window_adapt\":${prefs.fensterAnpassen}," +
             "\"window_dim\":$filmAbdunkeln," +
             "\"film_brightness\":${ambilight?.filmHelligkeit ?: "null"}," +

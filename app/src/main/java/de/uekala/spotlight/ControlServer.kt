@@ -262,7 +262,7 @@ class ControlServer(
         private const val MAX_INHALT = 64 * 1024
         const val LAEUFT_NOCH = "läuft noch"
         val BEFEHLE = setOf("show", "hide", "toggle", "reload", "next", "source", "url", "corner", "size", "opacity", "mode", "ambilight", "ambilight_window", "ambilight_source", "ambilight_style", "ambilight_brightness", "start_mode", "update", "click", "notify", "sleep",
-            "subtle", "subtle_auto", "subtle_bar", "peek", "ambilight_auto", "window_adapt",
+            "subtle", "subtle_auto", "subtle_bar", "peek", "ambilight_auto", "ambilight_hold", "window_adapt",
             "favorite", "favorite_save", "favorite_delete", "repeat", "video", "zoom", "source_save", "feature", "key", "type", "volume")
     }
 }
