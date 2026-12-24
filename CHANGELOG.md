@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.33.0
+
+- **Ambilight anhalten** (`ambilight_hold`): In der Filmpause schickt Ambilight auf Wunsch keine Farben mehr, damit Home Assistant das Licht heller stellen kann, ohne dass es gleich wieder überfärbt wird. Beim Fortsetzen kommt sofort wieder die Filmfarbe. Fenster-Abdunkeln, Vorschau und Balken-Erkennung laufen dabei weiter. `/status` meldet `ambilight_hold`
+
 ## 1.32.0
 
 - **Dezent im Filmbalken**: Hat der Film schwarze Balken (Breitwand), setzt sich das dezente Fenster ganz in den unteren Balken und liegt nicht mehr halb auf dem Bild. Der Balken wird über das Ambilight-Bild erkannt (etwa 20 Sekunden nach Filmstart, Untertitel stören nicht), wirkt also, solange Ambilight läuft. Ohne Balken oder solange ein Menü über dem Film liegt, bleibt das Fenster in seiner Ecke. Haken auf der Einrichtungsseite und Befehl `subtle_bar` (Standard: an). `/status` meldet `subtle_bar` und `bar` (Höhe des Balkens in % der Bildhöhe, 0 = Fenster in der Ecke)
