@@ -107,6 +107,14 @@ class Prefs(context: Context) {
         get() = p.getString("dezent_apps", "")!!
         set(v) = p.edit().putString("dezent_apps", v).apply()
 
+    /**
+     * Apps, neben denen das dezente Fenster nur ein flacher Streifen am unteren Rand ist, etwa YouTube:
+     * Ihr Bild lässt sich nicht mitlesen, der Filmbalken also nicht erkennen. Zählen nicht zum Kino.
+     */
+    var flacheApps: String
+        get() = p.getString("flache_apps", "")!!
+        set(v) = p.edit().putString("flache_apps", v).apply()
+
     var port: Int
         get() = p.getInt("port", 8765)
         // Unter 1024 darf eine App keinen Port öffnen, über 65535 gibt es keinen.
