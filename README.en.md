@@ -141,6 +141,7 @@ The values stay German in every language (they are part of the API):
 | `ambilight_hold` | `on`, `off` or `toggle` | put Ambilight on hold (e.g. while the movie is paused): no colours are sent, the lights are yours or Home Assistant's meanwhile. `off` resumes and sends the movie colour again right away. `/status` reports `ambilight_hold` |
 | `window_adapt` | `on`, `off` or `toggle` | window adapts to the movie: darker in dark scenes (default on, works while Ambilight runs, not in full screen) |
 | `subtle_bar` | `on`, `off` or `toggle` | subtle with letterboxed movies: the window sits in the bottom black bar instead of on the picture (default on, works while Ambilight runs) |
+| `subtle_flat_apps` | package names, separated by commas | next to these apps (e.g. `com.google.android.youtube.tv`) the subtle window is a flat strip at the very bottom; empty = never (default) |
 | `ambilight_preview` | – | what Ambilight sees right now, as JSON (small picture, window position, film brightness, last colour per lamp group) |
 | `favorite`, `favorite_save`, `favorite_delete` | name | show, save or delete a favorite |
 | `source_save` | source name | save the page in the window as this source's address |

@@ -672,4 +672,16 @@ class LogikTest {
         assertEquals("https://x.de/a?b=1", Logik.zumAbspielen("Home Assistant = https://x.de/a?b=1"))
         assertEquals("https://x.de/a?b=1", Logik.zumAbspielen("https://x.de/a?b=1"))
     }
+
+    @Test
+    fun `flaches fenster ist immer deutlich breiter als hoch`() {
+        for ((b, h) in listOf(1920 to 1080, 3840 to 2160, 1280 to 720, 1024 to 768)) for (prozent in listOf(10, 16, 20, 50)) {
+            val breite = Logik.flacheBreite(b, h, prozent)
+            val hoehe = h * Logik.FLACH_PROMILLE / 1000
+            assertTrue("$b x $h, $prozent %", breite * 10 >= hoehe * 35)
+            assertTrue(breite <= b / 2)
+        }
+        // Reicht die eingestellte Breite, bleibt sie.
+        assertEquals(384, Logik.flacheBreite(1920, 1080, 20))
+    }
 }

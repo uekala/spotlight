@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.34.0
+
+- **Flacher Streifen neben YouTube und Co.** (`subtle_flat_apps`): Bei Apps, deren Bild sich nicht mitlesen lässt, kann Spotlight den Filmbalken nicht erkennen. Neben den hier genannten Apps wird das Fenster von selbst dezent und liegt als flacher Streifen (9 % der Bildhöhe) ganz unten. Er ist mindestens 3,5-mal so breit wie hoch, eine Seite kann das mit `min-aspect-ratio` erkennen und nur das Wichtigste zeigen. Standard: leer. Die Apps zählen nicht zur Kino-Automatik. `/status` meldet `subtle_flat_apps` und `subtle_flat`
+- **Dezent ohne runde Ecken**: Manche Fernseher zeigten die durchsichtigen Ecken über einem Video weiß an
+
 ## 1.33.0
 
 - **Ambilight anhalten** (`ambilight_hold`): In der Filmpause schickt Ambilight auf Wunsch keine Farben mehr, damit Home Assistant das Licht heller stellen kann, ohne dass es gleich wieder überfärbt wird. Beim Fortsetzen kommt sofort wieder die Filmfarbe. Fenster-Abdunkeln, Vorschau und Balken-Erkennung laufen dabei weiter. `/status` meldet `ambilight_hold`

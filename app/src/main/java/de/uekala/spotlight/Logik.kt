@@ -604,6 +604,17 @@ if(weiter(k)){e.preventDefault();e.stopPropagation();}},false);
     /** Ob [vorne] eine der Film-Apps aus [text] ist (Paketnamen wie unter „Dezent“). */
     fun filmApp(vorne: String?, text: String?): Boolean = vorne != null && vorne in apps(text).orEmpty()
 
+    /** Höhe des flachen Fensters in Promille der Bildhöhe (siehe [flacheBreite]). */
+    const val FLACH_PROMILLE = 90
+
+    /**
+     * Breite des flachen Fensters in Bildpunkten: wie dezent eingestellt ([prozent] der Bildbreite),
+     * aber mindestens 3,5-mal so breit wie hoch. So erkennt eine Seite am Seitenverhältnis (ab 3:1),
+     * dass nur Platz für eine Zeile ist, und kann zum Beispiel nur die Uhr zeigen.
+     */
+    fun flacheBreite(bildB: Int, bildH: Int, prozent: Int): Int =
+        maxOf(bildB * prozent / 100, (bildH * FLACH_PROMILLE / 1000 * 7 + 1) / 2)
+
     /**
      * Ob das Fenster gerade dezent zu sehen ist: nie im Vollbild und nie, solange es kurz aufgeblendet
      * ist; sonst wenn von Hand gewählt oder ([auto]) eine der [apps] vorne läuft.

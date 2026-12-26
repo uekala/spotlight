@@ -122,11 +122,11 @@ class OverlayService : Service() {
     private val vorneBeobachten = object : Runnable {
         override fun run() {
             main.removeCallbacks(this)
-            val dezentPruefen = angezeigt && prefs.dezentAuto
+            val dezentPruefen = angezeigt && (prefs.dezentAuto || prefs.flacheApps.isNotEmpty())
             if (!dezentPruefen && !prefs.ambiAuto) return
-            val vorher = istDezent()
+            val vorher = istDezent() to istFlach()
             vorneLesen()
-            if (angezeigt && istDezent() != vorher) layoutAktualisieren()
+            if (angezeigt && (istDezent() to istFlach()) != vorher) layoutAktualisieren()
             kinoPruefen()
             main.postDelayed(this, VORNE_ABSTAND_MS)
         }
@@ -374,6 +374,12 @@ class OverlayService : Service() {
             "subtle_auto" -> {
                 prefs.dezentAuto = Logik.schalter(wert, prefs.dezentAuto) ?: return "on, off oder toggle"
                 if (!prefs.dezentAuto) vorneApp = null
+                main.post(vorneBeobachten)
+                layoutAktualisieren()
+            }
+            "subtle_flat_apps" -> {
+                prefs.flacheApps = Logik.apps(wert)?.joinToString(", ")
+                    ?: return "apps als paketnamen, z. b. com.google.android.youtube.tv"
                 main.post(vorneBeobachten)
                 layoutAktualisieren()
             }
@@ -784,10 +790,13 @@ class OverlayService : Service() {
         manuell = prefs.dezent,
         auto = prefs.dezentAuto,
         vorne = vorneApp,
-        apps = Logik.apps(prefs.dezentApps).orEmpty(),
+        apps = Logik.apps(prefs.dezentApps).orEmpty() + Logik.apps(prefs.flacheApps).orEmpty(),
         vollbild = prefs.vollbild,
         aufgeblendet = SystemClock.elapsedRealtime() < aufblendenBis,
     )
+
+    /** Ob das dezente Fenster gerade nur ein flacher Streifen unten ist (App aus [Prefs.flacheApps] vorne). */
+    private fun istFlach(): Boolean = istDezent() && Logik.filmApp(vorneApp, prefs.flacheApps)
 
     /** Breite und Höhe des Fensters in % des Bildes, so wie es gerade zu sehen ist (nicht im Vollbild). */
     private fun fensterProzent(): Pair<Int, Int> =
@@ -941,11 +950,12 @@ class OverlayService : Service() {
     }
 
     /**
-     * Im Bild im Bild (und dezent) bekommt das Fenster runde Ecken, wie ein eigenes Bild über dem
-     * Fernsehbild statt eines harten Rechtecks. Im Vollbild bleibt es eckig und füllt alles.
+     * Im Bild im Bild bekommt das Fenster runde Ecken, wie ein eigenes Bild über dem Fernsehbild statt
+     * eines harten Rechtecks. Im Vollbild bleibt es eckig und füllt alles. Auch dezent bleibt es eckig:
+     * Manche Fernseher zeigen die durchsichtigen Punkte in den Ecken über einem Video weiß an.
      */
     private fun eckenRunden(wv: WebView) {
-        if (prefs.vollbild) {
+        if (prefs.vollbild || istDezent()) {
             wv.clipToOutline = false
             wv.outlineProvider = ViewOutlineProvider.BACKGROUND
             return
@@ -1216,6 +1226,11 @@ class OverlayService : Service() {
     private fun fensterImBild(w: Int, h: Int): Bereich? {
         if (!angezeigt || prefs.vollbild) return null
         val (fb, fh) = fensterProzent()
+        if (istFlach()) {
+            val (bildB, bildH) = bildschirm()
+            val breite = (Logik.flacheBreite(bildB, bildH, fb) * 100 + bildB - 1) / bildB
+            return AmbiLogik.fensterImBalken(prefs.ecke, breite, (h * Logik.FLACH_PROMILLE + 999) / 1000, w, h)
+        }
         if (balkenPromille > 0) return AmbiLogik.fensterImBalken(prefs.ecke, fb, (h * balkenPromille + 999) / 1000, w, h)
         return AmbiLogik.fensterBereich(prefs.ecke, fb, fh, w, h)
     }
@@ -1426,10 +1441,16 @@ class OverlayService : Service() {
         val (breite, hoehe) = fensterProzent()
         val durchlassen = Build.VERSION.SDK_INT < 31 || deckkraft <= 80
         // Film mit schwarzen Balken: Das dezente Fenster sitzt ganz im unteren Balken, nicht mehr auf dem Bild.
-        val imBalken = dezent && balkenPromille > 0
+        // Neben Apps, deren Bild sich nicht mitlesen lässt (YouTube), liegt es als flacher Streifen genauso ganz unten.
+        val flach = istFlach()
+        val imBalken = flach || (dezent && balkenPromille > 0)
         return WindowManager.LayoutParams(
-            bildB * breite / 100,
-            if (imBalken) bildH * balkenPromille / 1000 else bildH * hoehe / 100,
+            if (flach) Logik.flacheBreite(bildB, bildH, breite) else bildB * breite / 100,
+            when {
+                flach -> bildH * Logik.FLACH_PROMILLE / 1000
+                imBalken -> bildH * balkenPromille / 1000
+                else -> bildH * hoehe / 100
+            },
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // Fenster nimmt keine Eingaben an: die Fernbedienung bedient weiter die TV-App
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1665,6 +1686,8 @@ class OverlayService : Service() {
             "\"subtle\":${angezeigt && istDezent()}," +
             "\"subtle_auto\":${prefs.dezentAuto}," +
             "\"subtle_bar\":${prefs.dezentBalken}," +
+            "\"subtle_flat_apps\":${Logik.json(prefs.flacheApps)}," +
+            "\"subtle_flat\":${angezeigt && istFlach()}," +
             "\"bar\":${(balkenPromille + 5) / 10}," +
             "\"ambilight_auto\":${prefs.ambiAuto}," +
             "\"ambilight_hold\":${ambilight?.angehalten == true}," +
