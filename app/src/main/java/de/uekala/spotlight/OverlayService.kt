@@ -81,6 +81,11 @@ class OverlayService : Service() {
 
     /** App, die gerade vorne läuft (aus der Nutzungsstatistik), null = unbekannt. */
     private var vorneApp: String? = null
+    /**
+     * Zuletzt geöffnete richtige App. Nach Spotlights eigener Abfrage meldet Android die App darunter
+     * nicht immer noch einmal; [vorneApp] bliebe dann bei Spotlight stehen.
+     */
+    private var letzteApp: String? = null
     /** Bis hierhin (System.currentTimeMillis) ist die Nutzungsstatistik schon gelesen. */
     private var vorneGelesenBis = 0L
     /** Bis wann (elapsedRealtime) das dezente Fenster kurz normal zu sehen ist, 0 = nicht. */
@@ -162,8 +167,7 @@ class OverlayService : Service() {
      */
     private fun kinoPruefen() {
         if (!prefs.ambiAuto) return
-        val vorne = vorneApp ?: return
-        if (Logik.nurFenster(vorne, packageName)) return
+        val vorne = letzteApp ?: return
         val film = Logik.filmApp(vorne, prefs.dezentApps)
         val ambi = film || (prefs.ambiAlle && Logik.ambiApp(vorne, startbildschirm()))
         if (ambi != ambiAppVorne) {
@@ -873,7 +877,7 @@ class OverlayService : Service() {
 
     /** Liest aus der Nutzungsstatistik, welche App zuletzt nach vorne kam. */
     private fun vorneLesen() {
-        if (!nutzungErlaubt()) { vorneApp = null; return }
+        if (!nutzungErlaubt()) { vorneApp = null; letzteApp = null; return }
         try {
             val usm = getSystemService(UsageStatsManager::class.java) ?: return
             val jetzt = System.currentTimeMillis()
@@ -882,7 +886,10 @@ class OverlayService : Service() {
             while (ereignisse.hasNextEvent()) {
                 ereignisse.getNextEvent(e)
                 // 1 = MOVE_TO_FOREGROUND, ab Android 10 ACTIVITY_RESUMED
-                if (e.eventType == 1) vorneApp = e.packageName
+                if (e.eventType == 1) {
+                    vorneApp = e.packageName
+                    if (!Logik.nurFenster(e.packageName, packageName)) letzteApp = e.packageName
+                }
             }
             vorneGelesenBis = jetzt
         } catch (e: Exception) {
