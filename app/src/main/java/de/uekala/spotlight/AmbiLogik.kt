@@ -349,9 +349,17 @@ object AmbiLogik {
     /** Ob sich das Senden lohnt: kleine Schwankungen würden die Lampen nur dauernd beschäftigen. */
     fun deutlichAnders(alt: Lichtfarbe?, neu: Lichtfarbe, stil: AmbiStil = NORMAL): Boolean {
         if (alt == null) return true
-        val farbe = abs(alt.r - neu.r) + abs(alt.g - neu.g) + abs(alt.b - neu.b)
-        return farbe >= stil.farbSchwelle || abs(alt.helligkeit - neu.helligkeit) >= stil.hellSchwelle
+        return farbAbstand(alt, neu) >= stil.farbSchwelle || abs(alt.helligkeit - neu.helligkeit) >= stil.hellSchwelle
     }
+
+    private fun farbAbstand(a: Lichtfarbe, b: Lichtfarbe) = abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b)
+
+    /**
+     * Hat sich nur die Helligkeit deutlich geändert, bleibt der bisherige Farbton: Dann reicht den
+     * Lampen ein Befehl für die Helligkeit. Kleine Farbänderungen summieren sich gegen den alten Ton.
+     */
+    fun farbtonHalten(alt: Lichtfarbe?, neu: Lichtfarbe, stil: AmbiStil): Lichtfarbe =
+        if (alt == null || farbAbstand(alt, neu) >= stil.farbSchwelle) neu else alt.copy(helligkeit = neu.helligkeit)
 
     val NORMAL = AmbiStil("normal", taktMs = 200, abstandMs = 400, uebergangS = 0.3, farbSchwelle = 30, hellSchwelle = 4)
 
@@ -434,9 +442,9 @@ object AmbiLogik {
     /** Stil einer Zone: langsame Lampen immer ruhig, sonst der gewählte. */
     fun zonenStil(zone: Zone, gewaehlt: AmbiStil): AmbiStil = if (zone.langsam) RUHIG else gewaehlt
 
-    /** Inhalt für light.turn_on. */
-    fun lichtJson(lichter: List<String>, f: Lichtfarbe, uebergangSekunden: Double): String =
-        "{\"entity_id\":${liste(lichter)},\"rgb_color\":[${f.r},${f.g},${f.b}]," +
+    /** Inhalt für light.turn_on; mit [nurHelligkeit] ohne Farbe, das ist für die Lampen ein Befehl weniger. */
+    fun lichtJson(lichter: List<String>, f: Lichtfarbe, uebergangSekunden: Double, nurHelligkeit: Boolean = false): String =
+        "{\"entity_id\":${liste(lichter)}," + (if (nurHelligkeit) "" else "\"rgb_color\":[${f.r},${f.g},${f.b}],") +
             "\"brightness_pct\":${f.helligkeit},\"transition\":$uebergangSekunden}"
 
     /** Inhalt für scene.create: den jetzigen Zustand der Lichter festhalten. */
@@ -495,5 +503,50 @@ class SchwarzWaechter(private val nachMs: Long) {
         if (gemeldet || jetzt - s < nachMs) return false
         gemeldet = true
         return true
+    }
+}
+
+/**
+ * Sendetakt einer Zone: Die nächste Farbe geht erst raus, wenn die Lampen die letzte geschafft haben.
+ * Sonst stauen sich die Befehle im Funknetz, und einzelne Lampen bleiben auf einer alten Farbe stehen.
+ */
+class ZonenTakt {
+    /** Ab wann die Zone wieder dran ist. */
+    var frei = 0L
+        private set
+    private var ohneAntwort = 0
+    /** Zuletzt bestätigte Farbe, wann der Farbton ging und in welcher Runde. */
+    private var farbe: Lichtfarbe? = null
+    private var farbtonUm = 0L
+    private var runde = 0
+
+    /** Ob für [f] die Helligkeit reicht, weil der Farbton schon an den Lampen ist (und das nicht zu lange her). */
+    fun nurHelligkeit(f: Lichtfarbe, runde: Int, jetzt: Long): Boolean {
+        val alt = farbe ?: return false
+        return runde == this.runde && jetzt - farbtonUm < FARBTON_GILT_MS && alt.r == f.r && alt.g == f.g && alt.b == f.b
+    }
+
+    fun angekommen(f: Lichtfarbe, nurHelligkeit: Boolean, runde: Int, start: Long, nun: Long, abstandMs: Long) {
+        ohneAntwort = 0
+        farbe = f
+        this.runde = runde
+        if (!nurHelligkeit) farbtonUm = start
+        frei = start + maxOf(abstandMs, (nun - start) * 3 / 2)
+    }
+
+    /** Keine Antwort: 2, 4, dann höchstens 8 Sekunden Pause. */
+    fun ohneAntwort(nun: Long) {
+        farbe = null
+        frei = nun + (PAUSE_MS shl ohneAntwort.coerceAtMost(2))
+        ohneAntwort++
+    }
+
+    /** Abgelehnt oder nicht erreichbar: Der Farbton ist unbekannt. */
+    fun fehler() { farbe = null }
+
+    private companion object {
+        const val PAUSE_MS = 2000L
+        /** Danach geht die Farbe wieder mit, falls eine einzelne Lampe einer Gruppe sie verpasst hat. */
+        const val FARBTON_GILT_MS = 10_000L
     }
 }

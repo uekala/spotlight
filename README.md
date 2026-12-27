@@ -641,8 +641,11 @@ Gut zu wissen:
   fragt Android bei jedem Start nach der Aufnahme. Startet eine andere App eine Aufnahme oder ein
   Streaming zum Handy, beendet Android das Mitlesen; dann Ambilight wieder einschalten.
 - Matter- und Zigbee-Lampen brauchen oft eine Sekunde oder mehr, bis sie eine neue Farbe zeigen. Die App
-  wartet darauf nicht; antwortet Home Assistant nicht rasch, lässt sie zwei Sekunden Pause, damit sich
-  nichts staut. Die Diagnose zeigt die letzte Antwortzeit (`ambilight_response_ms`).
+  misst mit, wie lange Home Assistant braucht, und schickt die nächste Farbe erst nach dem Anderthalbfachen
+  davon, sonst stauen sich die Befehle und einzelne Lampen bleiben auf einer alten Farbe stehen. Kommt drei
+  Sekunden keine Antwort, macht sie 2, 4, dann höchstens 8 Sekunden Pause und schickt die neueste Farbe noch
+  einmal. Ändert sich nur die Helligkeit, schickt sie nur diese. Die Diagnose zeigt die letzte Antwortzeit
+  (`ambilight_response_ms`).
 - Der Stick rechnet dabei kaum: Das Verkleinern übernimmt die Grafik, ausgewertet werden gut 2000 Punkte.
 - Braucht Android 10 oder neuer.
 

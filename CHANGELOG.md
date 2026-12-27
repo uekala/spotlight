@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.36.0
+
+- **Ambilight überlastet träge Lampen nicht mehr**: Wie schnell die Farben kommen, richtet sich je Zone danach, wie lange Home Assistant zuletzt gebraucht hat (frühestens nach dem Anderthalbfachen der Antwortzeit). Bei schnellen Lampen bleibt das Tempo des Stils. Matter-Lampen über Thread kamen vorher mit den Befehlen nicht nach, einzelne blieben auf einer alten Farbe stehen
+- Antwortet Home Assistant drei Sekunden lang nicht, macht die Zone 2, 4, dann höchstens 8 Sekunden Pause und bekommt danach die neueste Farbe noch einmal, auch bei stehendem Bild
+- Ändert sich nur die Helligkeit, geht nur sie an die Lampen, das ist für Matter-Lampen ein Befehl weniger. Alle 10 Sekunden geht die Farbe wieder mit
+
 ## 1.35.0
 
 - **Ambilight bei jeder App** (`ambilight_auto_apps`): Die Kino-Automatik kann Ambilight jetzt bei jeder App von selbst einschalten, nicht nur bei den Film-Apps. Startbildschirm, Einstellungen, Play Store und Bildschirmschoner zählen nicht; 20 Sekunden nach dem Verlassen geht es aus und das Licht zurück. Haken auf der Einrichtungsseite, Standard wie bisher nur Film-Apps. Das Ereignis `spotlight_kino` kommt weiter nur bei Film-Apps. `/status` meldet `ambilight_auto_apps`
