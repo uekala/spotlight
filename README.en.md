@@ -138,6 +138,8 @@ The values stay German in every language (they are part of the API):
 | `ambilight_source` | `auto`, `fenster` (window), `hintergrund` (background) | what Ambilight analyses |
 | `ambilight_style` | `ruhig`, `normal`, `dynamisch` | how lively the lights follow |
 | `ambilight_brightness` | `5` to `100` | maximum brightness in % |
+| `ambilight_auto` | `on`, `off`, `toggle` or `neu` | Ambilight turns on by itself while a movie app is in front and off again 20 seconds later. `neu` re-evaluates the app in front without changing the switch (e.g. when the projector turns on) |
+| `ambilight_auto_apps` | `film` or `alle` | which apps this applies to: only the movie apps listed under “Subtle” (default) or every app except home screen and settings. If another app's picture stays black for 30 seconds (copy protection), the lights go back to how they were |
 | `ambilight_hold` | `on`, `off` or `toggle` | put Ambilight on hold (e.g. while the movie is paused): no colours are sent, the lights are yours or Home Assistant's meanwhile. `off` resumes and sends the movie colour again right away. `/status` reports `ambilight_hold` |
 | `window_adapt` | `on`, `off` or `toggle` | window adapts to the movie: darker in dark scenes (default on, works while Ambilight runs, not in full screen) |
 | `subtle_bar` | `on`, `off` or `toggle` | subtle with letterboxed movies: the window sits in the bottom black bar instead of on the picture (default on, works while Ambilight runs) |

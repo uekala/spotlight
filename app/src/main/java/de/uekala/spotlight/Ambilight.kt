@@ -45,6 +45,8 @@ class Ambilight(
     private val auswahl: (w: Int, h: Int) -> Auswahl,
     /** Wo im Bild das Spotlight-Fenster liegt (zählt nicht zur Film-Helligkeit); null = nirgends. */
     private val fenster: (w: Int, h: Int) -> Bereich? = { _, _ -> null },
+    /** Ob das Licht bei länger schwarzem Bild (Kopierschutz) wieder werden soll wie vor dem Start. */
+    private val schwarzZurueck: () -> Boolean = { false },
     private val beiEnde: (Ambilight) -> Unit,
 ) {
     val breite = BREITE
@@ -117,6 +119,8 @@ class Ambilight(
     private val balkenMerker = BalkenMerker()
     private var balkenGemessenUm = 0L
 
+    private val schwarzWaechter = SchwarzWaechter(SCHWARZ_ZURUECK_MS)
+
     /** Je Zone die zuletzt erkannte Farbe (für die Vorschau in der Handy-App). */
     fun zonenFarben(): List<Lichtfarbe?> = letzte.toList()
 
@@ -186,28 +190,45 @@ class Ambilight(
             try { leser?.close() } catch (e: RuntimeException) { Log.w(TAG, "Ambilight: Leser", e) }
             try { projektion.unregisterCallback(rueckruf); projektion.stop() } catch (e: RuntimeException) { Log.w(TAG, "Ambilight: Aufnahme", e) }
             anzeige = null; leser = null
-            if (zustand == "läuft" || zustand == ANGEHALTEN || zustand == "Bild schwarz – Licht bleibt") zustand = "aus"
+            if (zustand == "läuft" || zustand == ANGEHALTEN || zustand == SCHWARZ || zustand == SCHWARZ_ZURUECK) zustand = "aus"
             thread.quitSafely()
         }
         sendeHandler.removeCallbacks(sendeSchritt)
         sendeHandler.post {
-            if (festgehalten) {
-                // Eine Farbe, auf deren Antwort nicht gewartet wurde, kann noch unterwegs sein;
-                // käme sie nach der Szene an, bliebe das Licht bunt.
-                val rest = naechsterVersand + NACHLAUF_MS - SystemClock.elapsedRealtime()
-                if (rest > 0) SystemClock.sleep(rest.coerceAtMost(NACHLAUF_MS))
-                senden("scene", "turn_on", AmbiLogik.zurueckJson(), ohneAntwortOk = true)
-                // Langsame Lampen (Matter) führen eine Farbe manchmal erst Sekunden später aus, auch nach
-                // der Szene. Deshalb kurz danach noch einmal zurückstellen.
-                SystemClock.sleep(NACHZUEGLER_MS)
-                senden("scene", "turn_on", AmbiLogik.zurueckJson(), ohneAntwortOk = true)
-            }
+            if (festgehalten) lichtZurueck()
             sendeThread.quitSafely()
         }
     }
 
+    /** Stellt das Licht über die Szene wieder her wie vor dem Start; nur im Sende-Thread. */
+    private fun lichtZurueck() {
+        // Eine Farbe, auf deren Antwort nicht gewartet wurde, kann noch unterwegs sein;
+        // käme sie nach der Szene an, bliebe das Licht bunt.
+        val rest = naechsterVersand + NACHLAUF_MS - SystemClock.elapsedRealtime()
+        if (rest > 0) SystemClock.sleep(rest.coerceAtMost(NACHLAUF_MS))
+        senden("scene", "turn_on", AmbiLogik.zurueckJson(), ohneAntwortOk = true)
+        // Langsame Lampen (Matter) führen eine Farbe manchmal erst Sekunden später aus, auch nach
+        // der Szene. Deshalb kurz danach noch einmal zurückstellen.
+        SystemClock.sleep(NACHZUEGLER_MS)
+        senden("scene", "turn_on", AmbiLogik.zurueckJson(), ohneAntwortOk = true)
+    }
+
+    /**
+     * Ist das Bild schon lange schwarz (App mit Kopierschutz), bliebe die letzte Farbe stehen, etwa die
+     * aus dem Menü der App. Dann das Licht zurückstellen und weiterlesen: Kommt wieder ein Bild, gilt
+     * jede Farbe als neu und geht sofort an die Lampen.
+     */
+    private fun schwarzPruefen() {
+        if (angehalten || !schwarzZurueck() || !schwarzWaechter.faellig(SystemClock.elapsedRealtime())) return
+        zustand = SCHWARZ_ZURUECK
+        for (i in letzte.indices) { letzte[i] = null; ausstehend[i].set(null) }
+        sendeHandler.removeCallbacks(sendeSchritt)
+        sendeHandler.post { if (!beendet && festgehalten) lichtZurueck() }
+    }
+
     private fun auswerten() {
-        val bild = leser?.acquireLatestImage() ?: return
+        // Bei stehendem Bild (auch schwarzem) kommt kein neues: Die Zeit seit dem Schwarz läuft trotzdem.
+        val bild = leser?.acquireLatestImage() ?: run { schwarzPruefen(); return }
         val pixel = IntArray(breite * hoehe)
         try {
             val ebene = bild.planes[0]
@@ -236,7 +257,7 @@ class Ambilight(
             val zeilen = balkenMerker.neu(AmbiLogik.balkenUnten(pixel, breite, hoehe, fenster(breite, hoehe)))
             balkenUnten = zeilen * 1000 / hoehe
         }
-        if (angehalten) { zustand = ANGEHALTEN; return }
+        if (angehalten) { zustand = ANGEHALTEN; schwarzWaechter.bild(false, letztesBildUm); return }
         val teil = auswahl(breite, hoehe)
         val gewaehlt = stil()
         val grenze = maxHelligkeit()
@@ -255,10 +276,13 @@ class Ambilight(
         }
         if (!irgendwas) {
             schwarzeBilder++
-            zustand = "Bild schwarz – Licht bleibt"
+            if (zustand != SCHWARZ_ZURUECK) zustand = SCHWARZ
+            schwarzWaechter.bild(true, letztesBildUm)
+            schwarzPruefen()
             return
         }
         zustand = "läuft"
+        schwarzWaechter.bild(false, letztesBildUm)
         if (!neueFarbe) return
         sendeHandler.removeCallbacks(sendeSchritt)
         sendeHandler.post(sendeSchritt)
@@ -332,6 +356,10 @@ class Ambilight(
         private const val TAG = "Spotlight"
         const val BREITE = 64
         const val ANGEHALTEN = "angehalten"
+        private const val SCHWARZ = "Bild schwarz – Licht bleibt"
+        private const val SCHWARZ_ZURUECK = "Bild schwarz – Licht wie vorher"
+        /** So lange darf das Bild schwarz sein, bevor das Licht zurückgestellt wird. */
+        private const val SCHWARZ_ZURUECK_MS = 30_000L
         const val VORSCHAU_BLOCK = 2
         private const val BALKEN_ABSTAND_MS = 500L
         /** Pause, wenn Home Assistant nicht rechtzeitig geantwortet hat. */

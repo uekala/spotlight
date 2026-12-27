@@ -604,6 +604,32 @@ if(weiter(k)){e.preventDefault();e.stopPropagation();}},false);
     /** Ob [vorne] eine der Film-Apps aus [text] ist (Paketnamen wie unter „Dezent“). */
     fun filmApp(vorne: String?, text: String?): Boolean = vorne != null && vorne in apps(text).orEmpty()
 
+    /** Fenster des Systems, die nur kurz über einer App liegen: Sie ändern nicht, welche App vorne ist. */
+    private val SYSTEMFENSTER = setOf(
+        "android", "com.android.systemui", "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+    )
+
+    /** Startbildschirme, Einstellungen, Bildschirmschoner und Installation: kein Bild zum Mitfärben. */
+    private val OHNE_AMBILIGHT = setOf(
+        "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.google.android.leanbacklauncher",
+        "com.android.tv.settings", "com.android.settings", "com.google.android.tungsten.setupwraith",
+        "com.google.android.apps.tv.dreamx", "com.google.android.backdrop",
+        "com.android.packageinstaller", "com.google.android.packageinstaller", "com.android.vending",
+    )
+
+    /** Ob [vorne] nur ein Fenster von Spotlight selbst oder vom System ist (etwa die Ambilight-Abfrage). */
+    fun nurFenster(vorne: String, eigenes: String): Boolean = vorne == eigenes || vorne in SYSTEMFENSTER
+
+    /** Ob Ambilight im Modus „jede App“ bei [vorne] angehen soll; [start] = Startbildschirm des Geräts. */
+    fun ambiApp(vorne: String, start: String?): Boolean = vorne != start && vorne !in OHNE_AMBILIGHT
+
+    /** Wert von „ambilight_auto_apps“: true = jede App, false = nur Film-Apps, null = unbekannt. */
+    fun ambiAlle(wert: String?): Boolean? = when (wert?.trim()?.lowercase()) {
+        "alle", "all" -> true
+        "film" -> false
+        else -> null
+    }
+
     /** Höhe des flachen Fensters in Promille der Bildhöhe (siehe [flacheBreite]). */
     const val FLACH_PROMILLE = 90
 

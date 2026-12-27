@@ -480,3 +480,20 @@ object AmbiLogik {
     /** Weniger Stimmen pro Bildpunkt: Das Bild hat kaum Farbe, das Licht leuchtet neutral. */
     private const val MIN_FARBIGKEIT = 0.01
 }
+
+/** Merkt sich, seit wann das Bild schwarz ist, und meldet einmal, wenn es [nachMs] lang so war. */
+class SchwarzWaechter(private val nachMs: Long) {
+    private var seit: Long? = null
+    private var gemeldet = false
+
+    fun bild(schwarz: Boolean, jetzt: Long) {
+        if (!schwarz) { seit = null; gemeldet = false } else if (seit == null) seit = jetzt
+    }
+
+    fun faellig(jetzt: Long): Boolean {
+        val s = seit ?: return false
+        if (gemeldet || jetzt - s < nachMs) return false
+        gemeldet = true
+        return true
+    }
+}
