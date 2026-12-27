@@ -256,6 +256,66 @@ class AmbiLogikTest {
     }
 
     @Test
+    fun `nur die helligkeit geht ohne farbe raus`() {
+        assertEquals(
+            """{"entity_id":["light.a"],"brightness_pct":42,"transition":0.3}""",
+            AmbiLogik.lichtJson(listOf("light.a"), Lichtfarbe(255, 10, 0, 42), 0.3, nurHelligkeit = true),
+        )
+        val a = Lichtfarbe(200, 100, 50, 40)
+        val s = AmbiLogik.NORMAL
+        assertEquals(a, AmbiLogik.farbtonHalten(null, a, s))
+        assertEquals(Lichtfarbe(200, 100, 50, 60), AmbiLogik.farbtonHalten(a, Lichtfarbe(190, 105, 50, 60), s))
+        // Viele kleine Schritte: Der Vergleich bleibt beim alten Ton, irgendwann geht die neue Farbe
+        assertEquals(Lichtfarbe(170, 100, 50, 80), AmbiLogik.farbtonHalten(Lichtfarbe(200, 100, 50, 60), Lichtfarbe(170, 100, 50, 80), s))
+    }
+
+    @Test
+    fun `takt richtet sich nach der antwortzeit`() {
+        val t = ZonenTakt()
+        val f = Lichtfarbe(200, 100, 50, 40)
+        assertEquals(0L, t.frei)
+        t.angekommen(f, false, 0, start = 1000, nun = 1100, abstandMs = 400)
+        assertEquals(1400L, t.frei) // schnelle Lampen: Abstand des Stils
+        t.angekommen(f, false, 0, start = 2000, nun = 2900, abstandMs = 400)
+        assertEquals(3350L, t.frei) // träge: anderthalbmal die Antwortzeit
+    }
+
+    @Test
+    fun `ohne antwort waechst die pause bis acht sekunden`() {
+        val t = ZonenTakt()
+        for (pause in listOf(2000L, 4000L, 8000L, 8000L, 8000L)) {
+            t.ohneAntwort(10_000)
+            assertEquals(10_000 + pause, t.frei)
+        }
+        t.angekommen(Lichtfarbe(1, 2, 3, 4), false, 0, start = 50_000, nun = 50_100, abstandMs = 400)
+        assertEquals(50_400L, t.frei)
+        t.ohneAntwort(60_000)
+        assertEquals(62_000L, t.frei)
+    }
+
+    @Test
+    fun `helligkeit allein nur bei bestaetigtem farbton`() {
+        val f = Lichtfarbe(200, 100, 50, 40)
+        val heller = f.copy(helligkeit = 70)
+        val t = ZonenTakt()
+        assertFalse(t.nurHelligkeit(heller, 0, 0))
+        t.angekommen(f, false, 0, start = 1000, nun = 1100, abstandMs = 400)
+        assertTrue(t.nurHelligkeit(heller, 0, 2000))
+        assertFalse(t.nurHelligkeit(Lichtfarbe(201, 100, 50, 70), 0, 2000))
+        assertFalse(t.nurHelligkeit(heller, 1, 2000)) // nach Pause oder langem Schwarz
+        // Die Helligkeit verlängert die Frist nicht: Nach 10 s geht die Farbe wieder mit
+        t.angekommen(heller, true, 0, start = 9000, nun = 9100, abstandMs = 400)
+        assertTrue(t.nurHelligkeit(f, 0, 10_999))
+        assertFalse(t.nurHelligkeit(f, 0, 11_000))
+        t.angekommen(f, false, 0, start = 12_000, nun = 12_100, abstandMs = 400)
+        t.ohneAntwort(13_000)
+        assertFalse(t.nurHelligkeit(heller, 0, 13_500))
+        t.angekommen(f, false, 0, start = 16_000, nun = 16_100, abstandMs = 400)
+        t.fehler()
+        assertFalse(t.nurHelligkeit(heller, 0, 16_500))
+    }
+
+    @Test
     fun `stil bestimmt die schwelle`() {
         val a = Lichtfarbe(200, 100, 50, 40)
         val etwas = Lichtfarbe(180, 100, 50, 40) // 20 Unterschied

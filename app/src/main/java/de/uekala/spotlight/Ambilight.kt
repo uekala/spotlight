@@ -60,13 +60,15 @@ class Ambilight(
     private val sendeHandler = Handler(sendeThread.looper)
     /** Je Zone die neueste noch nicht gesendete Farbe. */
     private val ausstehend = Array(zonen.size) { AtomicReference<Lichtfarbe?>(null) }
-    /** Je Zone zuletzt zum Senden gegeben; null nach einem Fehler, damit die Farbe erneut geht. */
+    /** Je Zone zuletzt zum Senden gegeben; null, damit die nächste Farbe als neu gilt. */
     private val letzte = arrayOfNulls<Lichtfarbe>(zonen.size)
     /** Nur im Sende-Thread. */
     private var festgehalten = false
     private var naechsterVersand = 0L
-    /** Je Zone, wann sie frühestens wieder dran ist (langsame Lampen); nur im Sende-Thread. */
-    private val zoneFrei = LongArray(zonen.size)
+    /** Je Zone, wann sie frühestens wieder dran ist und welche Farbe sicher ankam; nur im Sende-Thread. */
+    private val takte = Array(zonen.size) { ZonenTakt() }
+    /** Zählt hoch, sobald alle Farben verworfen werden: Was davor gesendet wurde, gilt nicht mehr. */
+    @Volatile private var runde = 0
     private var naechsteZone = 0
     @Volatile private var beendet = false
 
@@ -104,9 +106,15 @@ class Ambilight(
         angehalten = an
         handler.post {
             if (beendet) return@post
-            for (i in letzte.indices) { letzte[i] = null; ausstehend[i].set(null) }
+            farbenVerwerfen()
             if (an) { sendeHandler.removeCallbacks(sendeSchritt); zustand = ANGEHALTEN }
         }
+    }
+
+    /** Jede Farbe gilt wieder als neu, Wartendes entfällt. Erst die Runde, dann leeren, siehe [nochmal]. */
+    private fun farbenVerwerfen() {
+        runde++
+        for (i in letzte.indices) { letzte[i] = null; ausstehend[i].set(null) }
     }
 
     /** Wie hell der Film gerade ist (0 bis 100, geglättet); null = unbekannt. */
@@ -135,12 +143,13 @@ class Ambilight(
             val warten = naechsterVersand - nun
             if (warten > 0) { sendeHandler.postDelayed(this, warten); return }
             // Reihum: Jede Zone mit neuer Farbe kommt dran, die nächste nach dem nächsten Abstand.
-            // Langsame Lampen warten zusätzlich ihren eigenen Abstand ab, die anderen nicht auf sie.
+            // Jede Zone wartet zusätzlich ab, bis ihre Lampen die letzte Farbe geschafft haben, die
+            // anderen nicht auf sie. Kommt inzwischen eine neuere Farbe, geht nur diese raus.
             var frueheste = Long.MAX_VALUE
             for (i in ausstehend.indices) {
                 val z = (naechsteZone + i) % ausstehend.size
                 if (ausstehend[z].get() == null) continue
-                if (zoneFrei[z] > nun) { frueheste = minOf(frueheste, zoneFrei[z]); continue }
+                if (takte[z].frei > nun) { frueheste = minOf(frueheste, takte[z].frei); continue }
                 val f = ausstehend[z].getAndSet(null) ?: continue
                 naechsteZone = (z + 1) % ausstehend.size
                 farbeSenden(z, f)
@@ -221,7 +230,7 @@ class Ambilight(
     private fun schwarzPruefen() {
         if (angehalten || !schwarzZurueck() || !schwarzWaechter.faellig(SystemClock.elapsedRealtime())) return
         zustand = SCHWARZ_ZURUECK
-        for (i in letzte.indices) { letzte[i] = null; ausstehend[i].set(null) }
+        farbenVerwerfen()
         sendeHandler.removeCallbacks(sendeSchritt)
         sendeHandler.post { if (!beendet && festgehalten) lichtZurueck() }
     }
@@ -269,9 +278,11 @@ class Ambilight(
                 ?: z.ersatz?.let { AmbiLogik.farbe(pixel, breite, hoehe, it.ohne, grenze, it.nur) }
                 ?: continue
             irgendwas = true
-            if (!AmbiLogik.deutlichAnders(letzte[i], neu, AmbiLogik.zonenStil(zone, gewaehlt))) continue
-            letzte[i] = neu
-            ausstehend[i].set(neu)
+            val zs = AmbiLogik.zonenStil(zone, gewaehlt)
+            if (!AmbiLogik.deutlichAnders(letzte[i], neu, zs)) continue
+            val ziel = AmbiLogik.farbtonHalten(letzte[i], neu, zs)
+            letzte[i] = ziel
+            ausstehend[i].set(ziel)
             neueFarbe = true
         }
         if (!irgendwas) {
@@ -289,38 +300,54 @@ class Ambilight(
     }
 
     /**
-     * Schickt eine Farbe, wartet aber nur kurz auf die Antwort: Home Assistant führt den Befehl
-     * auch dann aus, wenn niemand mehr zuhört. Kam keine Antwort, ist die Lampe noch beschäftigt;
-     * dann etwas länger Pause, damit sich bei Home Assistant nichts staut.
+     * Schickt eine Farbe und misst, wie lange Home Assistant dafür braucht: Danach richtet sich, wann
+     * die Zone wieder dran ist. Kam keine Antwort, sind die Lampen noch beschäftigt; dann bekommen sie
+     * eine wachsende Pause und danach die neueste Farbe, damit keine auf einer alten hängen bleibt.
      */
     private fun farbeSenden(zone: Int, f: Lichtfarbe) {
         val start = SystemClock.elapsedRealtime()
         val s = stil()
         val zs = AmbiLogik.zonenStil(zonen[zone], s)
-        if (zonen[zone].langsam) zoneFrei[zone] = start + zs.abstandMs
+        val takt = takte[zone]
+        val dieseRunde = runde
+        val nurHell = takt.nurHelligkeit(f, dieseRunde, start)
         val code = try {
-            ha.dienst("light", "turn_on", AmbiLogik.lichtJson(zonen[zone].lichter, f, zs.uebergangS), ANTWORT_MS, ohneAntwortOk = true)
+            ha.dienst("light", "turn_on", AmbiLogik.lichtJson(zonen[zone].lichter, f, zs.uebergangS, nurHell), ANTWORT_MS, ohneAntwortOk = true)
         } catch (e: IOException) {
             fehler = jetzt() + tr(" Home Assistant nicht erreichbar", " Home Assistant not reachable") + " (${e.message ?: e.javaClass.simpleName})"
-            letzte[zone] = null
+            takt.fehler()
+            nochmal(zone, f, dieseRunde)
             naechsterVersand = SystemClock.elapsedRealtime() + FEHLER_PAUSE_MS
             return
         }
         val nun = SystemClock.elapsedRealtime()
         if (code == HomeAssistant.OHNE_ANTWORT) {
             antwortMs = null
+            takt.ohneAntwort(nun)
+            nochmal(zone, f, dieseRunde)
             naechsterVersand = nun + LANGSAM_ABSTAND_MS
         } else if (code in 200..299) {
             antwortMs = nun - start
+            takt.angekommen(f, nurHell, dieseRunde, start, nun, zs.abstandMs)
             naechsterVersand = start + s.abstandMs
         } else {
             fehler = jetzt() + " " + AmbiLogik.fehlertext(code)
-            letzte[zone] = null
+            takt.fehler()
+            nochmal(zone, f, dieseRunde)
             naechsterVersand = nun + FEHLER_PAUSE_MS
             return
         }
         farbe = f
         gesendet++
+    }
+
+    /**
+     * Stellt eine nicht sicher angekommene Farbe wieder an, außer es wartet schon eine neuere. So geht
+     * sie auch bei stehendem Bild noch einmal raus. Wurden die Farben währenddessen verworfen (Pause,
+     * langes Schwarz), darf sie nicht zurückkommen: Sie würde das zurückgestellte Licht überfärben.
+     */
+    private fun nochmal(zone: Int, f: Lichtfarbe, ausRunde: Int) {
+        if (ausstehend[zone].compareAndSet(null, f) && runde != ausRunde) ausstehend[zone].compareAndSet(f, null)
     }
 
     /** Ist ein Licht eine Gruppe, merkt sich die Szene lieber die einzelnen Lampen. */
@@ -362,11 +389,11 @@ class Ambilight(
         private const val SCHWARZ_ZURUECK_MS = 30_000L
         const val VORSCHAU_BLOCK = 2
         private const val BALKEN_ABSTAND_MS = 500L
-        /** Pause, wenn Home Assistant nicht rechtzeitig geantwortet hat. */
+        /** Pause für alle Zonen, wenn Home Assistant nicht rechtzeitig geantwortet hat. */
         private const val LANGSAM_ABSTAND_MS = 1500L
         private const val FEHLER_PAUSE_MS = 5000L
         /** So lange wartet die App auf die Antwort zu einer Farbe. */
-        private const val ANTWORT_MS = 1500
+        private const val ANTWORT_MS = 3000
         /** So lange kann eine Farbe ohne Antwort noch unterwegs sein. */
         private const val NACHLAUF_MS = 3000L
         /** Abstand zum zweiten Zurückstellen der Lichter beim Beenden. */
