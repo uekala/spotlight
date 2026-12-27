@@ -319,9 +319,10 @@ APP="$(adb shell cmd package query-activities --brief -a android.intent.action.M
   | grep -vE "^(${PKG//./\\.}|com\.android\.(tv\.)?settings|com\.android\.vending)/" | head -n 1)"
 [[ -n "$APP" ]] || abbruch "Keine App im Emulator, mit der sich die Automatik prüfen lässt"
 echo "App: $APP"
+# „ambilight“ steht auch unter „features“, deshalb zählt hier ambilight_running.
 warte_ambilight() { # warte_ambilight <true|false> <Versuche>
   for _ in $(seq 1 "$2"); do
-    [[ "$(steuerung status)" == "200" ]] && grep -qF "\"ambilight\":$1," "$ANTWORT" && return 0
+    [[ "$(steuerung status)" == "200" ]] && grep -qF "\"ambilight_running\":$1," "$ANTWORT" && return 0
     sleep 2
   done
   return 1
@@ -329,13 +330,13 @@ warte_ambilight() { # warte_ambilight <true|false> <Versuche>
 erwarte 200 "ambilight_auto_apps?value=alle"
 erwarte 200 "ambilight_auto?value=on"
 sleep 5
-erwarte 200 status '"ambilight":false'
+erwarte 200 status '"ambilight_running":false'
 adb shell am start -n "$APP" > /dev/null
 warte_ambilight true 15 || abbruch "Ambilight ging bei $APP nicht von selbst an: $(cat "$ANTWORT")"
 # Von Hand aus (wie Beamer aus): bleibt aus, bis neu bewertet wird.
 erwarte 200 "ambilight?value=off"
 sleep 5
-erwarte 200 status '"ambilight":false'
+erwarte 200 status '"ambilight_running":false'
 erwarte 200 "ambilight_auto?value=neu"
 warte_ambilight true 5 || abbruch "Neu bewerten schaltete Ambilight nicht wieder an: $(cat "$ANTWORT")"
 adb shell input keyevent KEYCODE_HOME
