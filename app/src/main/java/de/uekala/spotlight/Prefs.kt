@@ -93,6 +93,11 @@ class Prefs(context: Context) {
         get() = p.getBoolean("ambi_auto", false)
         set(v) = p.edit().putBoolean("ambi_auto", v).apply()
 
+    /** [ambiAuto] gilt für jede App (außer Startbildschirm, Einstellungen …), nicht nur für die [dezentApps]. */
+    var ambiAlle: Boolean
+        get() = p.getBoolean("ambi_alle", false)
+        set(v) = p.edit().putBoolean("ambi_alle", v).apply()
+
     /** Dezentes Fenster sitzt bei Filmen mit schwarzen Balken im unteren Balken (braucht laufendes Ambilight). */
     var dezentBalken: Boolean
         get() = p.getBoolean("dezent_balken", true)

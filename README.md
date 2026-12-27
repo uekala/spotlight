@@ -415,6 +415,8 @@ rest_command:
 | `ambilight_window` | `on`, `off` oder `toggle` | kurz für `ambilight_source` `fenster` bzw. `hintergrund` |
 | `ambilight_style` | `ruhig`, `normal`, `dynamisch` | wie lebhaft das Licht folgt |
 | `ambilight_brightness` | `5` bis `100` | höchste Helligkeit des Lichts in % |
+| `ambilight_auto` | `on`, `off`, `toggle` oder `neu` | Ambilight geht von selbst an, solange eine Film-App vorne läuft, und 20 Sekunden danach wieder aus. `neu` bewertet die App vorne neu, ohne den Schalter zu ändern (z. B. wenn der Beamer angeht) |
+| `ambilight_auto_apps` | `film` oder `alle` | Für welche Apps das gilt: nur die Film-Apps unter „Dezent“ (Standard) oder jede App außer Startbildschirm und Einstellungen. Bleibt das Bild einer anderen App 30 Sekunden schwarz (Kopierschutz), wird das Licht wieder wie vorher |
 | `ambilight_hold` | `on`, `off` oder `toggle` | Ambilight anhalten (z. B. in der Filmpause): Es schickt keine Farben mehr, die Lampen gehören solange dir oder Home Assistant. `off` setzt fort und schickt sofort wieder die Filmfarbe. `/status` meldet `ambilight_hold` |
 | `window_adapt` | `on`, `off` oder `toggle` | Fenster passt sich dem Film an: in dunklen Szenen wird das Fenster dunkler (Standard: an, wirkt solange Ambilight läuft, nicht im Vollbild) |
 | `subtle_bar` | `on`, `off` oder `toggle` | Dezent bei Filmen mit schwarzen Balken: Fenster sitzt im unteren Balken statt auf dem Bild (Standard: an, wirkt solange Ambilight läuft) |

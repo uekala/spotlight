@@ -24,6 +24,11 @@
     <!-- Tailscale nach einem Neustart selbst verbinden, wenn eine Quelle darüber läuft -->
     <queries>
         <package android:name="com.tailscale.ipn" />
+        <!-- Startbildschirm erkennen: Dort geht Ambilight nicht von selbst an -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <application

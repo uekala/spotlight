@@ -310,6 +310,40 @@ for i in $(seq 1 10); do grep -qF '/api/services/scene/turn_on' "$HA_LOG" && bre
 grep -qF '"entity_id": "scene.spotlight_vorher"' "$HA_LOG" || abbruch "Lichtzustand nach dem Ausschalten nicht wiederhergestellt"
 erwarte 200 status '"ambilight":false,"ambilight_running":false'
 
+schritt "Ambilight von selbst bei jeder App, aus auf dem Startbildschirm"
+erwarte 400 "ambilight_auto_apps?value=vielleicht"
+erwarte 200 status '"ambilight_auto_apps":"film"'
+adb shell appops set "$PKG" GET_USAGE_STATS allow
+adb shell input keyevent KEYCODE_HOME
+APP="$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | tr -d '\r ' | grep '/' \
+  | grep -vE "^(${PKG//./\\.}|com\.android\.(tv\.)?settings|com\.android\.vending)/" | head -n 1)"
+[[ -n "$APP" ]] || abbruch "Keine App im Emulator, mit der sich die Automatik prüfen lässt"
+echo "App: $APP"
+warte_ambilight() { # warte_ambilight <true|false> <Versuche>
+  for _ in $(seq 1 "$2"); do
+    [[ "$(steuerung status)" == "200" ]] && grep -qF "\"ambilight\":$1," "$ANTWORT" && return 0
+    sleep 2
+  done
+  return 1
+}
+erwarte 200 "ambilight_auto_apps?value=alle"
+erwarte 200 "ambilight_auto?value=on"
+sleep 5
+erwarte 200 status '"ambilight":false'
+adb shell am start -n "$APP" > /dev/null
+warte_ambilight true 15 || abbruch "Ambilight ging bei $APP nicht von selbst an: $(cat "$ANTWORT")"
+# Von Hand aus (wie Beamer aus): bleibt aus, bis neu bewertet wird.
+erwarte 200 "ambilight?value=off"
+sleep 5
+erwarte 200 status '"ambilight":false'
+erwarte 200 "ambilight_auto?value=neu"
+warte_ambilight true 5 || abbruch "Neu bewerten schaltete Ambilight nicht wieder an: $(cat "$ANTWORT")"
+adb shell input keyevent KEYCODE_HOME
+warte_ambilight false 25 || abbruch "Ambilight blieb auf dem Startbildschirm an: $(cat "$ANTWORT")"
+grep -qF 'spotlight_kino' "$HA_LOG" && abbruch "Das Kino-Ereignis kam bei einer App, die keine Film-App ist"
+erwarte 200 "ambilight_auto?value=off"
+erwarte 200 "ambilight_auto_apps?value=film"
+
 schritt "Update der App: Steuerung startet von selbst wieder"
 # adb install -r beendet die App wie ein Update über Obtainium. Danach nichts öffnen – die
 # Steuerung muss allein wieder antworten.

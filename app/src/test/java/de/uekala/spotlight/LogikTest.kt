@@ -325,6 +325,35 @@ class LogikTest {
     }
 
     @Test
+    fun ambilightBeiJederApp() {
+        val start = "tv.waipu.start"
+        for (app in listOf("org.smarttube.stable", "org.jellyfin.androidtv", "com.netflix.ninja")) assertTrue(Logik.ambiApp(app, start))
+        for (app in listOf(start, "com.google.android.apps.tv.launcherx", "com.android.tv.settings")) assertFalse(Logik.ambiApp(app, start))
+        assertTrue(Logik.ambiApp("org.smarttube.stable", null))
+        assertTrue(Logik.nurFenster("de.uekala.bildfenster", "de.uekala.bildfenster"))
+        assertTrue(Logik.nurFenster("com.android.systemui", "de.uekala.bildfenster"))
+        assertFalse(Logik.nurFenster("org.smarttube.stable", "de.uekala.bildfenster"))
+        assertEquals(true, Logik.ambiAlle(" Alle "))
+        assertEquals(false, Logik.ambiAlle("film"))
+        assertNull(Logik.ambiAlle("on"))
+    }
+
+    @Test
+    fun schwarzWaechterMeldetEinmalUndNachNeuemBildWieder() {
+        val w = SchwarzWaechter(30_000)
+        assertFalse(w.faellig(0))
+        w.bild(true, 1_000)
+        w.bild(true, 20_000)
+        assertFalse(w.faellig(30_999))
+        assertTrue(w.faellig(31_000))
+        assertFalse(w.faellig(90_000))
+        w.bild(false, 91_000)
+        assertFalse(w.faellig(200_000))
+        w.bild(true, 200_000)
+        assertTrue(w.faellig(230_000))
+    }
+
+    @Test
     fun fehlerSeiteNenntRechnerUndHinweis() {
         val seite = Logik.fehlerSeite("jellyfin.<x>", "net::ERR_NAME_NOT_RESOLVED", "Tailscale auf dem Stick ist aus", 15)
         assertTrue(seite.contains("jellyfin.&lt;x&gt; antwortet gerade nicht"))

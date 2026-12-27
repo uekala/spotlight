@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.35.0
+
+- **Ambilight bei jeder App** (`ambilight_auto_apps`): Die Kino-Automatik kann Ambilight jetzt bei jeder App von selbst einschalten, nicht nur bei den Film-Apps. Startbildschirm, Einstellungen, Play Store und Bildschirmschoner zählen nicht; 20 Sekunden nach dem Verlassen geht es aus und das Licht zurück. Haken auf der Einrichtungsseite, Standard wie bisher nur Film-Apps. Das Ereignis `spotlight_kino` kommt weiter nur bei Film-Apps. `/status` meldet `ambilight_auto_apps`
+- **Licht zurück bei kopiergeschützten Apps**: Bleibt das Bild 30 Sekunden schwarz und hat die Automatik Ambilight eingeschaltet, wird das Licht wieder wie vorher, statt auf der letzten Menüfarbe stehen zu bleiben. Sobald wieder ein Bild zu sehen ist, färbt es weiter. Bei Film-Apps und von Hand eingeschaltet bleibt es wie bisher
+- `ambilight_auto` mit `neu` bewertet die App vorne neu, ohne den Schalter zu ändern, etwa wenn der Beamer angeht und noch dieselbe App offen ist. `on` tut das jetzt auch
+
 ## 1.34.0
 
 - **Flacher Streifen neben YouTube und Co.** (`subtle_flat_apps`): Bei Apps, deren Bild sich nicht mitlesen lässt, kann Spotlight den Filmbalken nicht erkennen. Neben den hier genannten Apps wird das Fenster von selbst dezent und liegt als flacher Streifen (9 % der Bildhöhe) ganz unten. Er ist mindestens 3,5-mal so breit wie hoch, eine Seite kann das mit `min-aspect-ratio` erkennen und nur das Wichtigste zeigen. Standard: leer. Die Apps zählen nicht zur Kino-Automatik. `/status` meldet `subtle_flat_apps` und `subtle_flat`

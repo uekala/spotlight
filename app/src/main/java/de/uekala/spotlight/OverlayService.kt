@@ -14,6 +14,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -135,42 +136,78 @@ class OverlayService : Service() {
     // ---------- Kino: Ambilight mit Film-App ----------
 
     /** Zuletzt lief eine Film-App vorne (eigene Fenster wie die Ambilight-Abfrage zählen nicht). */
-    private var kinoFilmVorne = false
+    @Volatile private var kinoFilmVorne = false
+    /** Zuletzt lief eine App vorne, bei der Ambilight von selbst angeht (Film-App oder jede, [Prefs.ambiAlle]). */
+    private var ambiAppVorne = false
     /** Ambilight hat der Kino-Automat angeschaltet (nicht von Hand): nur dann schaltet er es auch aus. */
-    private var kinoGestartet = false
+    @Volatile private var kinoGestartet = false
 
-    /** Film-App ist eine Weile nicht mehr vorne: Ambilight aus, Licht zurück, Home Assistant Bescheid. */
-    private val kinoEnde = Runnable {
-        if (kinoFilmVorne) return@Runnable
+    /** Die App ist eine Weile nicht mehr vorne: Ambilight aus, Licht zurück. */
+    private val ambiAutoEnde = Runnable {
+        if (ambiAppVorne) return@Runnable
         if (kinoGestartet && prefs.ambilight) ambiSchalten("off")
         kinoGestartet = false
-        haEreignis("spotlight_kino", "{\"active\":false}")
+    }
+
+    /** Film-App ist eine Weile nicht mehr vorne: Home Assistant Bescheid geben. */
+    private val kinoEnde = Runnable {
+        if (!kinoFilmVorne) haEreignis("spotlight_kino", "{\"active\":false}")
     }
 
     /**
-     * Startet Ambilight, sobald eine Film-App (die Apps unter „Dezent“, etwa Jellyfin) nach vorne kommt,
-     * und schaltet es wieder aus, wenn sie [KINO_NACHLAUF_MS] lang weg ist. Kurz andere Apps (Einstellungen,
-     * Spotlights eigene Abfrage) beenden das Kino also nicht. Meldet Home Assistant spotlight_kino.
+     * Startet Ambilight, sobald eine Film-App (die Apps unter „Dezent“, etwa Jellyfin) oder, wenn so
+     * eingestellt, irgendeine App nach vorne kommt, und schaltet es wieder aus, wenn sie
+     * [KINO_NACHLAUF_MS] lang weg ist. Kurz andere Apps (Einstellungen, Spotlights eigene Abfrage)
+     * beenden es also nicht. Home Assistant bekommt spotlight_kino weiter nur bei Film-Apps.
      */
     private fun kinoPruefen() {
         if (!prefs.ambiAuto) return
         val vorne = vorneApp ?: return
-        if (vorne == packageName) return
+        if (Logik.nurFenster(vorne, packageName)) return
         val film = Logik.filmApp(vorne, prefs.dezentApps)
-        if (film == kinoFilmVorne) return
-        kinoFilmVorne = film
-        main.removeCallbacks(kinoEnde)
-        if (!film) {
-            main.postDelayed(kinoEnde, KINO_NACHLAUF_MS)
-            return
+        val ambi = film || (prefs.ambiAlle && Logik.ambiApp(vorne, startbildschirm()))
+        if (ambi != ambiAppVorne) {
+            ambiAppVorne = ambi
+            main.removeCallbacks(ambiAutoEnde)
+            if (!ambi) {
+                main.postDelayed(ambiAutoEnde, KINO_NACHLAUF_MS)
+            } else if (!prefs.ambilight && prefs.an(Funktionen.AMBILIGHT)) {
+                val grund = ambiSchalten("on")
+                kinoGestartet = prefs.ambilight
+                if (grund != null && grund != ControlServer.LAEUFT_NOCH) ambiGrund = jetzt() + " Kino: " + grund
+            }
         }
-        if (!prefs.ambilight && prefs.an(Funktionen.AMBILIGHT)) {
-            val grund = ambiSchalten("on")
-            kinoGestartet = prefs.ambilight
-            if (grund != null && grund != ControlServer.LAEUFT_NOCH) ambiGrund = jetzt() + " Kino: " + grund
+        if (film != kinoFilmVorne) {
+            kinoFilmVorne = film
+            main.removeCallbacks(kinoEnde)
+            if (film) haEreignis("spotlight_kino", "{\"active\":true,\"app\":${Logik.json(vorne)}}")
+            else main.postDelayed(kinoEnde, KINO_NACHLAUF_MS)
         }
-        haEreignis("spotlight_kino", "{\"active\":true,\"app\":${Logik.json(vorne)}}")
     }
+
+    /**
+     * Bewertet die App vorne neu, als wäre sie gerade geöffnet worden: Wurde Ambilight inzwischen
+     * ausgeschaltet (Beamer aus), geht es wieder an, obwohl noch dieselbe App vorne ist.
+     */
+    private fun kinoNeuBewerten() {
+        vorneBeobachten.run()
+        ambiAppVorne = false
+        kinoFilmVorne = false
+        kinoPruefen()
+    }
+
+    private fun kinoVergessen() {
+        main.removeCallbacks(kinoEnde)
+        main.removeCallbacks(ambiAutoEnde)
+        kinoFilmVorne = false
+        ambiAppVorne = false
+        kinoGestartet = false
+    }
+
+    /** Paketname des Startbildschirms, null = unbekannt. */
+    private fun startbildschirm(): String? = packageManager.resolveActivity(
+        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY,
+    )?.activityInfo?.packageName
 
     /** Nach dem kurzen Aufblenden wieder dezent. */
     private val aufblendenEnde = Runnable {
@@ -400,8 +437,14 @@ class OverlayService : Service() {
                 a?.anhalten(an)
             }
             "ambilight_auto" -> {
-                prefs.ambiAuto = Logik.schalter(wert, prefs.ambiAuto) ?: return "on, off oder toggle"
-                if (!prefs.ambiAuto) { main.removeCallbacks(kinoEnde); kinoFilmVorne = false; kinoGestartet = false }
+                // „neu“ ändert den Schalter nicht: Home Assistant schickt es, wenn der Beamer angeht.
+                if (wert?.trim()?.lowercase() != "neu") {
+                    prefs.ambiAuto = Logik.schalter(wert, prefs.ambiAuto) ?: return "on, off, toggle oder neu"
+                }
+                if (prefs.ambiAuto) kinoNeuBewerten() else kinoVergessen()
+            }
+            "ambilight_auto_apps" -> {
+                prefs.ambiAlle = Logik.ambiAlle(wert) ?: return "alle oder film"
                 main.post(vorneBeobachten)
             }
             "layout" -> layoutAktualisieren()
@@ -1330,6 +1373,8 @@ class OverlayService : Service() {
                     AmbiLogik.auswahl(prefs.ambiQuelle, fensterImBild(w, hh), fb * fh / 10_000.0)
                 },
                 fenster = { w, hh -> fensterImBild(w, hh) },
+                // Von Hand eingeschaltet oder Film-App (lange Schwarzblende): Licht bleibt wie bisher.
+                schwarzZurueck = { kinoGestartet && !kinoFilmVorne },
                 beiEnde = { alt ->
                     main.post {
                         if (ambilight === alt) {
@@ -1534,6 +1579,7 @@ class OverlayService : Service() {
             vorne = vorneApp,
             erlaubt = nutzungErlaubt(),
             ambiAuto = prefs.ambiAuto,
+            ambiAlle = prefs.ambiAlle,
             fensterAnpassen = prefs.fensterAnpassen,
             balken = prefs.dezentBalken,
         ),
@@ -1648,6 +1694,7 @@ class OverlayService : Service() {
         if (f.containsKey("dezent_apps")) prefs.dezentAuto = f["dezent_auto"] != null
         // Der Haken steht nur da, solange Ambilight eingeschaltet ist; sonst bleibt der Wert.
         if (f.containsKey("ambi_auto_feld")) prefs.ambiAuto = f["ambi_auto"] != null
+        if (f.containsKey("ambi_alle_feld")) prefs.ambiAlle = f["ambi_alle"] != null
         if (f.containsKey("ambi_auto_feld")) prefs.fensterAnpassen = f["fenster_anpassen"] != null
         // Ältere Formulare und Skripte kennen den Haken noch nicht: dann bleibt er, wie er ist.
         if (f.containsKey("dezent_balken_feld")) prefs.dezentBalken = f["dezent_balken"] != null
@@ -1690,6 +1737,7 @@ class OverlayService : Service() {
             "\"subtle_flat\":${angezeigt && istFlach()}," +
             "\"bar\":${(balkenPromille + 5) / 10}," +
             "\"ambilight_auto\":${prefs.ambiAuto}," +
+            "\"ambilight_auto_apps\":\"${if (prefs.ambiAlle) "alle" else "film"}\"," +
             "\"ambilight_hold\":${ambilight?.angehalten == true}," +
             "\"window_adapt\":${prefs.fensterAnpassen}," +
             "\"window_dim\":$filmAbdunkeln," +
@@ -1756,6 +1804,7 @@ class OverlayService : Service() {
         main.removeCallbacks(schlafWarnung)
         main.removeCallbacks(vorneBeobachten)
         main.removeCallbacks(kinoEnde)
+        main.removeCallbacks(ambiAutoEnde)
         main.removeCallbacks(aufblendenEnde)
         hinweisEntfernen()
         entfernen(pausieren = false)

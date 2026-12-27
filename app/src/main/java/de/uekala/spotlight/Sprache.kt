@@ -45,6 +45,7 @@ object Sprache {
         "angehalten" -> "on hold"
         "aus" -> "off"
         "Bild schwarz – Licht bleibt" -> "picture black – lights stay"
+        "Bild schwarz – Licht wie vorher" -> "picture black – lights as before"
         "von Android beendet" -> "stopped by Android"
         else -> zustand
     }
